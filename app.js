@@ -501,7 +501,7 @@
     document.title = 'سورة ' + s.name + ' — القرآن الكريم';
 
     document.getElementById('listen').addEventListener('click', function () {
-      playAyah(jumpAyah || player.ayah || 1);
+      playAyah(jumpAyah || 1);
     });
     document.getElementById('memo').addEventListener('click', function () {
       state.memo = !state.memo;

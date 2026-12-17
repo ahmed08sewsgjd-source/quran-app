@@ -909,25 +909,6 @@
     });
   }
 
-  function renderCommunity() {
-    var html = '';
-    html += '<section class="hero"><h1>المجتمع</h1><p>مساحة للمنشورات الدينية بين المستخدمين.</p></section>';
-    html += '<section class="card soon">';
-    html += '<div class="soon-badge">قريبًا</div>';
-    html += '<p>هنا هتكون المنشورات الدينية اللي بينزلها المستخدمون، مع مراجعة للمحتوى وحذف أي حاجة غلط.</p>';
-    html += '<p class="muted">القسم ده محتاج سيرفر وقاعدة بيانات ولوحة إشراف، وشغال عليه. مش هتلاقي هنا تسجيل دخول ولا منشورات وهمية — لما يبقى جاهز هيتفتح هنا.</p>';
-    html += '</section>';
-    html += '<section class="card"><div class="k-head"><span class="k-title">إيه اللي جاهز دلوقتي</span></div>';
-    html += '<p class="muted">المصحف والتفسير والسماع شغالين من التابات تحت. أي حاجة تكتبها أو تنزلها هنا لسه مش متاحة.</p></section>';
-    app.innerHTML = html;
-    document.getElementById('font-tools').hidden = true;
-    playerEl.hidden = true;
-    document.body.classList.remove('has-player');
-    setTab('community');
-    document.title = 'المجتمع — Quran recited';
-    window.scrollTo(0, 0);
-  }
-
   function renderAbout() {
     var html = '';
     html += '<nav class="crumbs"><a href="#/">← الفهرس</a></nav>';
@@ -935,7 +916,8 @@
     html += '<h1>عن التطبيق</h1>';
     html += '<p class="about-name">Quran recited</p>';
     html += '<p class="about-dedication">' + esc(DEDICATION_TEXT) + '</p>';
-    html += '<p>تطبيق لقراءة القرآن الكريم وسماعه وحفظه: مصحف عثماني، ترتيل آية بآية، وضع حفظ، ختمة وورد يومي. يعمل أوفلاين بعد أول فتح، وبلا إعلانات.</p>';
+    html += '<p>تطبيق لقراءة القرآن الكريم وسماعه وحفظه: مصحف عثماني، ترتيل آية بآية، تفسير ميسر، وضع حفظ، ختمة وورد يومي. يعمل أوفلاين بعد أول فتح، وبلا إعلانات.</p>';
+    html += '<p class="credit">تم إنشاء هذا التطبيق من خلال الطالب / عز الدين سمير</p>';
     html += '<h2>المصادر</h2>';
     html += '<ul class="about-list">';
     html += '<li>نص القرآن: المصحف العثماني برواية حفص عن عاصم من <a href="https://tanzil.net" rel="noopener">مشروع تنزيل</a>، كما هو دون تعديل.</li>';
@@ -962,7 +944,6 @@
     var raw = location.hash.replace(/^#\/?/, '');
     if (raw === 'about') { renderAbout(); return; }
     if (raw === 'listen') { renderListen(); return; }
-    if (raw === 'community') { renderCommunity(); return; }
     if (raw === 'tafsir' || raw.indexOf('tafsir/') === 0) {
       var tp = latinDigits(raw).split('/');
       var tn = parseInt(tp[1], 10);

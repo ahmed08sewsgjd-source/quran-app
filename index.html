@@ -4,12 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>القرآن الكريم</title>
-<meta name="description" content="تطبيق بسيط لقراءة القرآن الكريم بالمصحف العثماني، ١١٤ سورة.">
+<meta name="description" content="تطبيق لقراءة القرآن الكريم وحفظه: المصحف العثماني، ترتيل آية بآية، وضع الحفظ، تكرار الآيات، وورد يومي.">
 <meta name="theme-color" content="#0f3d2e">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="القرآن">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f3d2e'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23c9a86f'%3E%DB%9E%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f3d2e'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23c9a86f'%3E%DB%9E%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -27,6 +32,56 @@
 <main id="app" class="app">
   <p class="loading">لحظة…</p>
 </main>
+
+<div class="player" id="player" hidden>
+  <div class="player-opts" id="player-opts" hidden>
+    <label class="opt">
+      <span>القارئ</span>
+      <select id="opt-reciter"></select>
+    </label>
+    <label class="opt">
+      <span>السرعة</span>
+      <select id="opt-rate">
+        <option value="0.75">٠٫٧٥×</option>
+        <option value="1">١×</option>
+        <option value="1.25">١٫٢٥×</option>
+        <option value="1.5">١٫٥×</option>
+      </select>
+    </label>
+    <label class="opt">
+      <span>التكرار</span>
+      <select id="opt-repeat">
+        <option value="1">مرة واحدة</option>
+        <option value="2">مرتين</option>
+        <option value="3">٣ مرات</option>
+        <option value="5">٥ مرات</option>
+        <option value="10">١٠ مرات</option>
+        <option value="0">بلا نهاية</option>
+      </select>
+    </label>
+    <label class="opt">
+      <span>النطاق</span>
+      <select id="opt-range">
+        <option value="single">الآية الحالية</option>
+        <option value="range">من آية لآية</option>
+      </select>
+    </label>
+    <div class="opt range-inputs" id="range-inputs" hidden>
+      <label class="mini">من <input id="range-from" type="number" min="1" inputmode="numeric"></label>
+      <label class="mini">إلى <input id="range-to" type="number" min="1" inputmode="numeric"></label>
+    </div>
+  </div>
+  <div class="player-main">
+    <button type="button" class="pbtn play" id="p-play" aria-label="تشغيل">▶</button>
+    <div class="pinfo">
+      <span class="p-ayah" id="p-ayah">الآية ١</span>
+      <span class="p-surah" id="p-surah"></span>
+    </div>
+    <button type="button" class="pbtn" id="p-prev" aria-label="الآية السابقة" dir="ltr">⏮</button>
+    <button type="button" class="pbtn" id="p-next" aria-label="الآية التالية" dir="ltr">⏭</button>
+    <button type="button" class="pbtn" id="p-opts" aria-label="إعدادات التلاوة" aria-expanded="false">⚙</button>
+  </div>
+</div>
 
 <noscript>
   <p class="noscript">التطبيق محتاج تشغيل الجافاسكريبت في المتصفح.</p>

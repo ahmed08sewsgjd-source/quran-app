@@ -555,6 +555,7 @@
         (musToday() ? 'خلصت النهاردة ✓' : 'خلصت') + '</button>';
     }
     h += '<button type="button" class="btn small ghost-btn" id="mus-reset">ابدأ من جديد</button>';
+    h += '<div id="push-row" class="push-row"></div>';
     h += '</section>';
     return h;
   }
@@ -623,6 +624,101 @@
         renderHome();
       });
     }
+  }
+
+  /* ---------------- Web Push (تذكير يومي حقيقي) ---------------- */
+
+  var PUSH = null;
+  var pushReady = false;
+
+  function loadPushConfig() {
+    return fetch('push/config.json', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; })
+      .then(function (c) {
+        if (c && c.endpoint && c.publicKey) PUSH = c;
+        pushReady = true;
+        return PUSH;
+      });
+  }
+
+  function pushSupported() {
+    return !!(PUSH && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window);
+  }
+
+  function urlB64(str) {
+    var pad = new Array(4 - (str.length % 4 || 4) + 1).join('=');
+    var b = atob((str + pad).replace(/-/g, '+').replace(/_/g, '/'));
+    var out = new Uint8Array(b.length);
+    for (var i = 0; i < b.length; i++) out[i] = b.charCodeAt(i);
+    return out;
+  }
+
+  function currentSub() {
+    if (!pushSupported()) return Promise.resolve(null);
+    return navigator.serviceWorker.ready
+      .then(function (reg) { return reg.pushManager.getSubscription(); })
+      .catch(function () { return null; });
+  }
+
+  function syncPushState() {
+    if (!pushSupported() || !mus.start) return;
+    currentSub().then(function (sub) {
+      if (!sub) return;
+      fetch(PUSH.endpoint + '/state', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ endpoint: sub.endpoint, doneDate: musToday() ? todayKey() : '' })
+      }).catch(function () {});
+    });
+  }
+
+  function paintPushRow() {
+    var row = document.getElementById('push-row');
+    if (!row) return;
+    if (!pushReady) { row.innerHTML = ''; return; }
+    if (!pushSupported()) {
+      row.innerHTML = '<p class="hint">التذكير اليومي جوه التطبيق بس (بيظهر لما تفتحه).</p>';
+      return;
+    }
+    currentSub().then(function (sub) {
+      if (sub) {
+        row.innerHTML = '<div class="push-on"><span>تذكير يومي ٨ م مفعّل ✓</span><button type="button" class="btn small ghost-btn" id="push-off">إيقاف</button></div>';
+        var off = document.getElementById('push-off');
+        if (off) off.addEventListener('click', function () {
+          fetch(PUSH.endpoint + '/unsubscribe', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ endpoint: sub.endpoint })
+          }).catch(function () {});
+          sub.unsubscribe().catch(function () {});
+          toast('اتوقف التذكير اليومي');
+          paintPushRow();
+        });
+        return;
+      }
+      row.innerHTML = '<button type="button" class="btn small" id="push-on">فعّل تذكير ٨ م حتى لو التطبيق مقفول</button>';
+      var on = document.getElementById('push-on');
+      if (on) on.addEventListener('click', function () {
+        Notification.requestPermission().then(function (perm) {
+          if (perm !== 'granted') { toast('لازم توافق على الإشعارات'); return null; }
+          return navigator.serviceWorker.ready.then(function (reg) {
+            return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64(PUSH.publicKey) });
+          });
+        }).then(function (sub) {
+          if (!sub) return;
+          return fetch(PUSH.endpoint + '/subscribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ subscription: sub.toJSON(), name: mus.name, perDay: mus.perDay })
+          }).then(function (r) {
+            if (!r.ok) throw new Error('http ' + r.status);
+            toast('التذكير اليومي اتفعّل');
+            paintPushRow();
+            syncPushState();
+          });
+        }).catch(function () { toast('مش قادر أفعّل التذكير دلوقتي'); });
+      });
+    });
   }
 
   function renderHome() {
@@ -701,6 +797,8 @@
 
     wireMus();
     scheduleReminder();
+    paintPushRow();
+    syncPushState();
   }
 
   function verseClass(n) {
@@ -1428,6 +1526,7 @@
       } else {
         PAGES = null;
       }
+      loadPushConfig().then(function () { paintPushRow(); });
       loadProgress();
       route();
       setTimeout(function () { loadTafsir().catch(function () {}); }, 4000);

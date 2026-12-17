@@ -1,0 +1,22 @@
+name = "quran-recited-push"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# Daily 8pm Cairo time. Egypt is UTC+2 with no DST, so 18:00 UTC.
+[triggers]
+# Egypt is UTC+2 in winter and UTC+3 in summer, so 8pm Cairo is 18:00 UTC in winter
+# and 17:00 UTC in summer. Both fire; the worker only sends when it is 20:00 in Cairo.
+crons = ["0 17 * * *", "0 18 * * *"]
+
+[[kv_namespaces]]
+binding = "SUBS"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[vars]
+REMIND_TITLE = "مسابقة ختمة"
+REMIND_BODY = "عليك دين لازم تؤديه لربك"
+APP_URL = "https://ahmed08sewsgjd-source.github.io/quran-app/"
+VAPID_SUBJECT = "mailto:ahmed08sewsy@gmail.com"
+REMIND_HOUR = "20"
+# VAPID_PUBLIC goes here after you generate the keys; VAPID_PRIVATE_JWK is a secret:
+#   wrangler secret put VAPID_PRIVATE_JWK

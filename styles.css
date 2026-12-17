@@ -891,3 +891,21 @@ body.has-player .app { padding-bottom: 205px; }
 .btn[disabled] { opacity: .55; pointer-events: none; }
 .ghost-btn { background: transparent !important; border-color: transparent !important; color: var(--ink-soft) !important; margin-top: 4px !important; }
 .mus-done-note { color: var(--gold); font-size: 14px; font-weight: 600; margin: 12px 0 0; }
+
+/* ---------- daily push reminder row ---------- */
+
+.push-row { margin-top: 10px; }
+.push-row .hint { margin: 0; }
+.push-on {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--green-soft);
+  font-size: 13px;
+  color: var(--ink);
+}
+.push-on .ghost-btn { width: auto; margin: 0 !important; }

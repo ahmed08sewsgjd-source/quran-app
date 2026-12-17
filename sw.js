@@ -1,4 +1,4 @@
-var CACHE = 'quran-shell-v11';
+var CACHE = 'quran-shell-v12';
 var SHELL = [
   './',
   './index.html',
@@ -115,4 +115,21 @@ self.addEventListener('notificationclick', function (event) {
       if (self.clients.openWindow) return self.clients.openWindow('./');
     })
   );
+});
+
+/* ---------- Web Push ---------- */
+
+self.addEventListener('push', function (event) {
+  var data = {};
+  try { data = event.data ? event.data.json() : {}; }
+  catch (e) { data = { body: event.data ? event.data.text() : '' }; }
+  event.waitUntil(self.registration.showNotification(data.title || 'مسابقة ختمة', {
+    body: data.body || 'عليك دين لازم تؤديه لربك',
+    icon: 'icons/icon-192.png',
+    badge: 'icons/icon-192.png',
+    tag: 'khatma',
+    dir: 'rtl',
+    lang: 'ar',
+    data: { url: data.url || './' }
+  }));
 });

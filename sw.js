@@ -1,4 +1,4 @@
-var CACHE = 'quran-shell-v4';
+var CACHE = 'quran-shell-v6';
 var SHELL = [
   './',
   './index.html',
@@ -6,6 +6,10 @@ var SHELL = [
   './app.js',
   './manifest.webmanifest',
   './data/quran.json',
+  './data/pages.json',
+  './fonts/amiri-quran.woff2',
+  './fonts/plex-arabic-400.woff2',
+  './fonts/plex-arabic-600.woff2',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png'
@@ -40,7 +44,7 @@ self.addEventListener('fetch', function (event) {
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  var cacheFirst = /\/data\/quran\.json$/.test(url.pathname) || /\/icons\//.test(url.pathname);
+  var cacheFirst = /\/data\/(quran|pages|tafsir)\.json$/.test(url.pathname) || /\/icons\//.test(url.pathname) || /\/fonts\//.test(url.pathname);
 
   if (cacheFirst) {
     event.respondWith(

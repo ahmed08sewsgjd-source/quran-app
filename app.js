@@ -7,6 +7,7 @@
   var DEFAULT_FONT = 28;
   var TOTAL = 114;
   var TOTAL_AYAHS = 6236;
+  var TOTAL_PAGES = 604;
   var AUDIO_BASE = 'https://everyayah.com/data/';
 
   var RECITERS = [
@@ -17,7 +18,9 @@
     { id: 'Abdurrahmaan_As-Sudais_192kbps', name: 'عبد الرحمن السديس' }
   ];
 
-  var state = { data: null, query: '', surah: 0, revealed: {}, memo: false };
+  var state = { data: null, query: '', surah: 0, page: 0, revealed: {}, memo: false };
+  var PAGES = null;
+  var PAGE_STARTS = [];
   var player = {
     ayah: 0, playing: false, reciter: RECITERS[0].id, rate: 1,
     repeat: 1, mode: 'single', rangeFrom: 0, rangeTo: 0, repeatLeft: 1, rangeLeft: 1
@@ -471,10 +474,16 @@
     var lastAyah = parseInt(store('quran.ayah'), 10);
 
     var html = '';
+    html += '<p class="dedication-top"><span class="dt-orn" aria-hidden="true">✦</span><span>' + esc(dedicationText()) + '</span><span class="dt-orn" aria-hidden="true">✦</span></p>';
     html += '<section class="hero">';
     html += '<h1>Quran recited</h1>';
     html += '<p>القرآن الكريم · ' + esc(state.data.meta.text) + ' · ' + arNum(TOTAL) + ' سورة</p>';
     html += '</section>';
+
+    html += '<a class="page-card" href="#/page/' + lastPage() + '">' +
+      '<span class="pc-label">المصحف صفحة صفحة</span>' +
+      '<span class="pc-sub">' + arNum(TOTAL_PAGES) + ' صفحة على ترتيب مصحف المدينة</span>' +
+      '<span class="go">افتح ←</span></a>';
 
     html += khatmaHtml();
     html += wirdHtml();
@@ -512,7 +521,6 @@
     }
 
     html += '<div id="list-wrap"></div>';
-    html += '<p class="dedication">' + esc(dedicationText()) + '</p>';
     html += '<p class="foot">النص: ' + esc(state.data.meta.text) + ' — ' + esc(state.data.meta.source) + '</p>';
     html += '<p class="foot"><a class="about-link" href="#/about">عن التطبيق</a></p>';
 
@@ -547,6 +555,129 @@
     return base + ' memo' + (state.revealed[n] ? '' : ' memo-hidden');
   }
 
+  /* ---------------- mushaf pages ---------------- */
+
+  function ordinal(s, a) {
+    var n = 0;
+    for (var i = 0; i < s - 1; i++) n += state.data.surahs[i].verses.length;
+    return n + a - 1;
+  }
+
+  function verseAt(g) {
+    var s = 1;
+    while (s <= TOTAL && g >= state.data.surahs[s - 1].verses.length) {
+      g -= state.data.surahs[s - 1].verses.length;
+      s++;
+    }
+    return [Math.min(s, TOTAL), g + 1];
+  }
+
+  function pageOfVerse(s, a) {
+    if (!PAGES || !PAGE_STARTS.length) return 1;
+    var g = ordinal(s, a), lo = 0, hi = PAGE_STARTS.length - 1;
+    while (lo < hi) {
+      var mid = (lo + hi + 1) >> 1;
+      if (PAGE_STARTS[mid] <= g) lo = mid; else hi = mid - 1;
+    }
+    return lo + 1;
+  }
+
+  function lastPage() {
+    var p = parseInt(store('quran.page'), 10);
+    if (p >= 1 && p <= TOTAL_PAGES) return p;
+    var s = parseInt(store('quran.last'), 10), a = parseInt(store('quran.ayah'), 10);
+    if (s >= 1 && s <= TOTAL) return pageOfVerse(s, a >= 1 ? a : 1);
+    return 1;
+  }
+
+  function fitPage() {
+    var frame = document.querySelector('.page-frame');
+    if (!frame) return;
+    var base = fontPx();
+    var avail = window.innerHeight - frame.getBoundingClientRect().top - 132;
+    if (avail < 200) return;
+    var fs = base, guard = 0;
+    document.documentElement.style.setProperty('--page-size', fs + 'px');
+    while (frame.getBoundingClientRect().height > avail && fs > 15 && guard++ < 60) {
+      fs -= 1;
+      document.documentElement.style.setProperty('--page-size', fs + 'px');
+    }
+  }
+
+  function renderPage(p) {
+    if (!PAGES || !PAGE_STARTS.length) { fail('مش قادر أحمّل صفحات المصحف. جرّب تحديث الصفحة.'); return; }
+    var total = PAGES.pages.length;
+    p = parseInt(p, 10);
+    if (!(p >= 1)) p = 1;
+    if (p > total) p = total;
+    state.page = p;
+    if (observer) { observer.disconnect(); observer = null; }
+    var pg = PAGES.pages[p - 1];
+    var g0 = PAGE_STARTS[p - 1];
+    var g1 = (p < total ? PAGE_STARTS[p] : TOTAL_AYAHS) - 1;
+
+    var html = '';
+    html += '<nav class="crumbs"><a href="#/">← الفهرس</a></nav>';
+    html += '<div class="seg"><a href="#/' + pg.s + '/' + pg.a + '">آية آية</a><a class="on" aria-current="page">صفحة</a></div>';
+    html += '<div class="mushaf"><div class="page-frame">';
+    html += '<div class="page-meta"><span>الجزء ' + arNum(pg.juz) + '</span><span>الحزب ' + arNum(pg.hizb) + '</span></div>';
+    var cur = 0, open = false;
+    for (var g = g0; g <= g1; g++) {
+      var va = verseAt(g), sn = va[0], an = va[1];
+      var surah = state.data.surahs[sn - 1];
+      if (sn !== cur) {
+        if (open) { html += '</p>'; open = false; }
+        cur = sn;
+        html += '<div class="page-surah"><span class="ps-orn">۞</span><span class="ps-name">سورة ' + esc(surah.name) + '</span><span class="ps-orn">۞</span></div>';
+        if (sn !== 1 && sn !== 9) html += '<p class="page-basmala">' + esc(state.data.meta.basmala) + '</p>';
+      }
+      if (!open) { html += '<p class="page-text">'; open = true; }
+      html += '<span class="pv" data-s="' + sn + '" data-a="' + an + '">' + esc(surah.verses[an - 1]) + ' &#x06DD;' + arNum(an) + ' </span>';
+    }
+    if (open) html += '</p>';
+    html += '<div class="page-foot"><span class="pf-num">' + arNum(p) + '</span><span class="pf-of">' + arNum(total) + '</span></div>';
+    html += '</div></div>';
+
+    html += '<nav class="page-nav">';
+    html += p > 1 ? '<a class="pn" href="#/page/' + (p - 1) + '">‹ السابقة</a>' : '<span class="pn off">‹ السابقة</span>';
+    html += '<button type="button" class="pn-jump" id="page-jump">صفحة ' + arNum(p) + ' من ' + arNum(total) + '</button>';
+    html += p < total ? '<a class="pn" href="#/page/' + (p + 1) + '">التالية ›</a>' : '<span class="pn off">التالية ›</span>';
+    html += '</nav>';
+
+    html += '<p class="foot">' + esc(state.data.meta.text) + ' — ' + esc(state.data.meta.source) + '</p>';
+
+    app.innerHTML = html;
+    document.getElementById('font-tools').hidden = false;
+    setTab('mushaf');
+    document.title = 'صفحة ' + p + ' — القرآن الكريم';
+    store('quran.page', String(p));
+    document.getElementById('page-jump').addEventListener('click', openPagePicker);
+    updateBar();
+    window.scrollTo(0, 0);
+    fitPage();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { if (state.page === p) fitPage(); });
+    }
+  }
+
+  function openPagePicker() {
+    if (!PAGES) return;
+    var inner = document.getElementById('sheet-inner');
+    var sheet = document.getElementById('sheet');
+    var h = '<div class="sheet-head">اختار صفحة · ' + arNum(PAGES.pages.length) + ' صفحة</div><div class="page-grid">';
+    for (var i = 1; i <= PAGES.pages.length; i++) {
+      h += '<a class="pg' + (i === state.page ? ' on' : '') + '" href="#/page/' + i + '">' + arNum(i) + '</a>';
+    }
+    h += '</div><button type="button" class="sheet-btn ghost" data-act="close">إلغاء</button>';
+    inner.innerHTML = h;
+    sheet.hidden = false;
+    inner.onclick = function (e) {
+      var t = e.target;
+      if (t && t.classList && (t.classList.contains('pg') || t.getAttribute('data-act') === 'close')) closeSheet();
+    };
+    sheet.onclick = function (e) { if (e.target === sheet) closeSheet(); };
+  }
+
   function renderSurah(n, jumpAyah) {
     var s = state.data.surahs[n - 1];
     state.surah = n;
@@ -561,6 +692,7 @@
 
     var html = '';
     html += '<nav class="crumbs"><a href="#/">← الفهرس</a></nav>';
+    html += '<div class="seg"><a class="on" aria-current="page">آية آية</a><a href="#/page/' + pageOfVerse(n, jumpAyah || 1) + '">صفحة</a></div>';
     html += '<header class="surah-head">';
     html += '<div class="kicker">سورة ' + arNum(s.n) + ' من ' + arNum(TOTAL) + '</div>';
     html += '<h1>' + esc(s.name) + '</h1>';
@@ -707,6 +839,7 @@
     inner.innerHTML =
       '<div class="sheet-head">' + esc(surah.name) + ' · الآية ' + arNum(a) + '</div>' +
       '<button type="button" class="sheet-btn" data-act="mark">' + (marked ? 'إزالة العلامة' : 'حفظ علامة') + '</button>' +
+      '<button type="button" class="sheet-btn" data-act="play">▶ اسمع الآية</button>' +
       '<button type="button" class="sheet-btn" data-act="tafsir">تفسير الآية</button>' +
       '<button type="button" class="sheet-btn" data-act="copy">نسخ الآية</button>' +
       '<button type="button" class="sheet-btn" data-act="share">مشاركة</button>' +
@@ -716,7 +849,11 @@
     for (var i = 0; i < btns.length; i++) {
       btns[i].addEventListener('click', function () {
         var act = this.getAttribute('data-act');
-        if (act === 'mark') {
+        if (act === 'play') {
+          state.surah = s;
+          player.mode = 'single';
+          playAyah(a);
+        } else if (act === 'mark') {
           var on = toggleMark(s, a);
           toast(on ? 'اتحفظت العلامة' : 'اتشالت العلامة');
         } else if (act === 'tafsir') {
@@ -942,6 +1079,7 @@
   function route() {
     if (!state.data) return;
     var raw = location.hash.replace(/^#\/?/, '');
+    if (raw.indexOf('page/') === 0) { renderPage(parseInt(latinDigits(raw).split('/')[1], 10)); return; }
     if (raw === 'about') { renderAbout(); return; }
     if (raw === 'listen') { renderListen(); return; }
     if (raw === 'tafsir' || raw.indexOf('tafsir/') === 0) {
@@ -1078,20 +1216,47 @@
   loadWird();
   initOptions();
 
+  app.addEventListener('click', function (e) {
+    var t = e.target;
+    while (t && t !== app && !(t.classList && t.classList.contains('pv'))) t = t.parentNode;
+    if (!t || t === app) return;
+    openSheet(parseInt(t.getAttribute('data-s'), 10), parseInt(t.getAttribute('data-a'), 10));
+  });
+
+  var resizeTimer = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { if (state.page) fitPage(); }, 250);
+  });
+
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('sw.js').catch(function () {});
     });
   }
 
-  fetch('data/quran.json', { cache: 'force-cache' })
-    .then(function (r) {
+  Promise.all([
+    fetch('data/quran.json', { cache: 'force-cache' }).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
-    })
-    .then(function (data) {
+    }),
+    fetch('data/pages.json', { cache: 'force-cache' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; })
+  ])
+    .then(function (res) {
+      var data = res[0];
       if (!data || !data.surahs || data.surahs.length !== TOTAL) throw new Error('بيانات غير مكتملة');
       state.data = data;
+      PAGES = res[1];
+      PAGE_STARTS = [];
+      if (PAGES && PAGES.pages && PAGES.pages.length === TOTAL_PAGES) {
+        var acc = 0;
+        PAGES.pages.forEach(function (pg) { PAGE_STARTS.push(acc); acc += pg.n; });
+        if (acc !== TOTAL_AYAHS) { PAGES = null; PAGE_STARTS = []; }
+      } else {
+        PAGES = null;
+      }
       loadProgress();
       route();
       setTimeout(function () { loadTafsir().catch(function () {}); }, 4000);

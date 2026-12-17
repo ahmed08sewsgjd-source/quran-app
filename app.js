@@ -920,6 +920,22 @@
     savePrayerCfg();
   }
 
+  function pushTimesToNative() {
+    if (!window.AndroidBridge || !window.AndroidBridge.setPrayerTimes) return;
+    var t = prayerTimesToday();
+    if (!t) return;
+    var now = new Date();
+    var list = [];
+    PRAYERS.forEach(function (p) {
+      if (p.skip) return;
+      var x = t[p.key];
+      if (!x) return;
+      list.push({ name: p.name, ms: new Date(now.getFullYear(), now.getMonth(), now.getDate(), x.h, x.m, 0, 0).getTime() });
+    });
+    if (t.fajr) list.push({ name: 'الفجر', ms: new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, t.fajr.h, t.fajr.m, 0, 0).getTime() });
+    try { window.AndroidBridge.setPrayerTimes(JSON.stringify({ times: list }), !!prayerCfg.adhan); } catch (e) {}
+  }
+
   function prayerCard() {
     if (prayerCfg.lat == null) setDefaultPlace();
     var times = prayerTimesToday();
@@ -980,6 +996,7 @@
     document.getElementById('adhan-toggle').addEventListener('click', function () {
       prayerCfg.adhan = !prayerCfg.adhan;
       savePrayerCfg();
+      pushTimesToNative();
       if (prayerCfg.adhan) toast('الأذان اتفعّل');
       renderPrayer();
     });
@@ -988,6 +1005,7 @@
     });
     document.getElementById('prayer-locate').addEventListener('click', useMyLocation);
     startAdhanTimer();
+    pushTimesToNative();
     if (window.__prayerTick) clearInterval(window.__prayerTick);
     window.__prayerTick = setInterval(function () {
       var el = document.getElementById('pb-count');
@@ -1002,7 +1020,13 @@
     var lastAyah = parseInt(store('quran.ayah'), 10);
 
     var html = '';
-    html += '<p class="dedication-top"><span class="dt-orn" aria-hidden="true">✦</span><span>' + esc(dedicationText()) + '</span><span class="dt-orn" aria-hidden="true">✦</span></p>';
+    html += '<section class="cube">' +
+      '<div class="cube-glow" aria-hidden="true"></div>' +
+      '<div class="cube-body">' +
+        '<span class="cube-orn" aria-hidden="true">۞</span>' +
+        '<p class="cube-text">' + esc(dedicationText()) + '</p>' +
+        '<span class="cube-tag">صدقة جارية</span>' +
+      '</div></section>';
     html += '<section class="hero">';
     html += '<h1>Quran recited</h1>';
     html += '<p>القرآن الكريم · ' + esc(state.data.meta.text) + ' · ' + arNum(TOTAL) + ' سورة</p>';
@@ -1761,6 +1785,7 @@
   loadMus();
   loadPrayerCfg();
   startAdhanTimer();
+  pushTimesToNative();
   initOptions();
 
   app.addEventListener('click', function (e) {

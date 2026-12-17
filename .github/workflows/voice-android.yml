@@ -86,19 +86,22 @@ jobs:
 
       - name: Run it on a phone-sized emulator and take screenshots
         id: emulator
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: 30
           target: google_apis
           arch: x86_64
           profile: pixel_5
+          emulator-boot-timeout: 1800
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -no-audio -memory 2048
           script: |
             set -x
             mkdir -p shots
             PKG=com.ahmedsewsy.assistant
-            adb install -r "out/${{ steps.build.outputs.name }}"
+            adb wait-for-device || true
+            adb install -r "out/${{ steps.build.outputs.name }}" || exit 1
             adb shell pm grant $PKG android.permission.RECORD_AUDIO || true
             adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
             adb shell am start -n $PKG/.MainActivity

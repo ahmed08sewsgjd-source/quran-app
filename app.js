@@ -469,6 +469,141 @@
       '</section>';
   }
 
+  /* ---------------- مسابقة ختمة ---------------- */
+
+  var REMIND = 'عليك دين لازم تؤديه لربك';
+  var mus = { name: '', perDay: 20, start: '', days: {} };
+
+  function loadMus() {
+    try {
+      var d = JSON.parse(store('quran.musabaqa') || 'null');
+      if (d && typeof d === 'object' && d.days && typeof d.days === 'object') mus = d;
+    } catch (e) {}
+    if (!mus.perDay) mus.perDay = 20;
+    if (mus.start && mus.name) mirrorMus();
+  }
+
+  function saveMus() {
+    store('quran.musabaqa', JSON.stringify(mus));
+    mirrorMus();
+  }
+
+  function mirrorMus() {
+    if (!('caches' in window)) return;
+    try {
+      caches.open('quran-state').then(function (c) {
+        return c.put('/state/musabaqa', new Response(JSON.stringify(mus), { headers: { 'Content-Type': 'application/json' } }));
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
+  function musDays() { return Math.max(1, Math.ceil(TOTAL_AYAHS / Math.max(1, mus.perDay))); }
+  function musDone() { return Object.keys(mus.days).filter(function (k) { return mus.days[k]; }).length; }
+  function musToday() { return !!mus.days[todayKey()]; }
+  function musDayNo() {
+    if (!mus.start) return 0;
+    var a = new Date(mus.start + 'T00:00:00'), b = new Date(todayKey() + 'T00:00:00');
+    return Math.floor((b - a) / 86400000) + 1;
+  }
+  function musBehind() {
+    var n = musDayNo() - musDone();
+    return n > 0 ? n : 0;
+  }
+  function musFinished() { return musDone() >= musDays(); }
+
+  function notify(title, body) {
+    try {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return false;
+      new Notification(title, { body: body, icon: 'icons/icon-192.png', tag: 'khatma' });
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function remindNow(silent) {
+    if (!mus.start || !mus.name || musFinished() || musToday()) return false;
+    if (!silent) notify(REMIND, 'مسابقة ختمة · يومك ' + musDayNo() + ' · ' + mus.perDay + ' آية');
+    return true;
+  }
+
+  function musCard() {
+    var h = '<section class="card musabaqa">';
+    if (!mus.start || !mus.name) {
+      h += '<div class="k-head"><span class="k-title">مسابقة ختمة</span><span class="k-count">' + arNum(TOTAL_AYAHS) + ' آية</span></div>';
+      h += '<p class="muted">اكتب اسمك، وحدد كم آية تقدر تقرا كل يوم، والتطبيق يذكّرك كل يوم لحد ما تختم.</p>';
+      h += '<label class="field">اسمك<input id="mus-name" type="text" maxlength="40" placeholder="اكتب اسمك" value="' + esc(mus.name || '') + '"></label>';
+      h += '<label class="field">آيات في اليوم<select id="mus-perday">';
+      [5, 10, 15, 20, 30, 50, 100].forEach(function (v) {
+        h += '<option value="' + v + '"' + (v === mus.perDay ? ' selected' : '') + '>' + arNum(v) + '</option>';
+      });
+      h += '</select></label>';
+      h += '<button type="button" class="btn primary" id="mus-start">ابدأ المسابقة</button>';
+      h += '</section>';
+      return h;
+    }
+    var days = musDays(), done = musDone(), dayNo = musDayNo();
+    var pct = Math.round(done / days * 100);
+    h += '<div class="k-head"><span class="k-title">مسابقة ختمة · ' + esc(mus.name) + '</span><span class="k-count">يومك ' + arNum(Math.min(dayNo, days)) + ' من ' + arNum(days) + '</span></div>';
+    h += '<div class="k-bar"><span style="width:' + pct + '%"></span></div>';
+    h += '<div class="k-foot">' + arNum(mus.perDay) + ' آية كل يوم · خلصت ' + arNum(done) + ' يوم، فاضل ' + arNum(Math.max(0, days - done));
+    if (musBehind() > 0 && !musFinished()) h += ' · عليك ' + arNum(musBehind()) + ' يوم';
+    h += '</div>';
+    if (musFinished()) {
+      h += '<p class="mus-done-note">تمت الختمة، ربنا يتقبل.</p>';
+    } else {
+      h += '<button type="button" class="btn primary" id="mus-done"' + (musToday() ? ' disabled' : '') + '>' +
+        (musToday() ? 'خلصت النهاردة ✓' : 'خلصت') + '</button>';
+    }
+    h += '<button type="button" class="btn small ghost-btn" id="mus-reset">ابدأ من جديد</button>';
+    h += '</section>';
+    return h;
+  }
+
+  function wireMus() {
+    var start = document.getElementById('mus-start');
+    if (start) {
+      start.addEventListener('click', function () {
+        var nameEl = document.getElementById('mus-name');
+        var perEl = document.getElementById('mus-perday');
+        var name = (nameEl.value || '').trim();
+        if (!name) { toast('اكتب اسمك الأول'); nameEl.focus(); return; }
+        mus.name = name;
+        mus.perDay = parseInt(perEl.value, 10) || 20;
+        mus.start = todayKey();
+        mus.days = {};
+        saveMus();
+        if ('Notification' in window && Notification.permission === 'default') {
+          Notification.requestPermission().catch(function () {});
+        }
+        if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+          navigator.serviceWorker.ready.then(function (reg) {
+            if ('periodicSync' in reg) {
+              try { reg.periodicSync.register('khatma-reminder', { minInterval: 12 * 60 * 60 * 1000 }).catch(function () {}); } catch (e) {}
+            }
+          });
+        }
+        toast('بدأت المسابقة · ' + arNum(mus.perDay) + ' آية كل يوم');
+        renderHome();
+      });
+    }
+    var doneBtn = document.getElementById('mus-done');
+    if (doneBtn) {
+      doneBtn.addEventListener('click', function () {
+        mus.days[todayKey()] = 1;
+        saveMus();
+        toast(musFinished() ? 'تمت الختمة، ربنا يتقبل' : 'اتحسب النهاردة ✓');
+        renderHome();
+      });
+    }
+    var reset = document.getElementById('mus-reset');
+    if (reset) {
+      reset.addEventListener('click', function () {
+        mus = { name: '', perDay: mus.perDay || 20, start: '', days: {} };
+        saveMus();
+        renderHome();
+      });
+    }
+  }
+
   function renderHome() {
     var surahs = state.data.surahs;
     var last = parseInt(store('quran.last'), 10);
@@ -486,8 +621,12 @@
       '<span class="pc-sub">' + arNum(TOTAL_PAGES) + ' صفحة على ترتيب مصحف المدينة</span>' +
       '<span class="go">افتح ←</span></a>';
 
-    html += khatmaHtml();
-    html += wirdHtml();
+    if (!mus.start || !mus.name) loadMus();
+    html += musCard();
+    if (remindNow(true)) {
+      html += '<p class="reminder">' + esc(REMIND) + '</p>';
+    }
+
 
     html += '<div class="search">';
     html += '<input id="q" type="search" inputmode="search" autocomplete="off" placeholder="ابحث باسم السورة أو رقمها" value="' + esc(state.query) + '" aria-label="ابحث باسم السورة أو رقمها">';
@@ -539,14 +678,7 @@
     });
     renderList();
 
-    var goalSel = document.getElementById('goal');
-    if (goalSel) {
-      goalSel.addEventListener('change', function () {
-        wird.goal = parseInt(goalSel.value, 10);
-        saveWird();
-        renderHome();
-      });
-    }
+    wireMus();
   }
 
   function verseClass(n) {
@@ -622,6 +754,7 @@
     html += '<nav class="crumbs"><a href="#/">← الفهرس</a></nav>';
     html += '<div class="seg"><a href="#/' + pg.s + '/' + pg.a + '">آية آية</a><a class="on" aria-current="page">صفحة</a></div>';
     html += '<div class="mushaf"><div class="page-frame">';
+    html += '<i class="orn tl" aria-hidden="true"></i><i class="orn tr" aria-hidden="true"></i><i class="orn bl" aria-hidden="true"></i><i class="orn br" aria-hidden="true"></i>';
     html += '<div class="page-meta"><span>الجزء ' + arNum(pg.juz) + '</span><span>الحزب ' + arNum(pg.hizb) + '</span></div>';
     var cur = 0, open = false;
     for (var g = g0; g <= g1; g++) {
@@ -1229,6 +1362,7 @@
   setFont(fontPx());
   loadProgress();
   loadWird();
+  loadMus();
   initOptions();
 
   app.addEventListener('click', function (e) {

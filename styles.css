@@ -718,21 +718,38 @@ body.has-player .app { padding-bottom: 205px; }
 .mushaf { margin: 0 0 16px; }
 .page-frame {
   position: relative;
-  padding: 13px 13px 6px;
+  padding: 17px 16px 7px;
   border: 1px solid var(--page-line);
-  border-radius: 8px;
-  background: var(--page);
-  box-shadow: var(--shadow);
+  border-radius: 6px;
+  background:
+    linear-gradient(to left, rgba(120, 92, 40, .07), rgba(120, 92, 40, 0) 22px),
+    var(--page);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, .45) inset,
+    0 2px 4px rgba(18, 33, 26, .07),
+    0 14px 30px rgba(18, 33, 26, .10);
 }
-.page-frame::after {
+.page-frame::before {
   content: "";
   position: absolute;
-  inset: 5px;
-  border: 1px solid var(--page-line);
-  border-radius: 4px;
-  opacity: .45;
+  inset: 6px;
+  border: 1px solid var(--gold);
+  border-radius: 3px;
+  opacity: .38;
   pointer-events: none;
 }
+.orn {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  border: 0 solid var(--gold);
+  opacity: .6;
+  pointer-events: none;
+}
+.orn.tl { top: 5px; left: 5px; border-top-width: 1px; border-left-width: 1px; }
+.orn.tr { top: 5px; right: 5px; border-top-width: 1px; border-right-width: 1px; }
+.orn.bl { bottom: 5px; left: 5px; border-bottom-width: 1px; border-left-width: 1px; }
+.orn.br { bottom: 5px; right: 5px; border-bottom-width: 1px; border-right-width: 1px; }
 .page-meta {
   display: flex;
   justify-content: space-between;
@@ -764,9 +781,10 @@ body.has-player .app { padding-bottom: 205px; }
   justify-content: center;
   gap: 10px;
   margin: 7px 0 3px;
-  padding: 4px 0;
-  border-top: 1px solid var(--page-line);
-  border-bottom: 1px solid var(--page-line);
+  padding: 5px 8px;
+  border-top: 1px solid var(--gold);
+  border-bottom: 1px solid var(--gold);
+  background: color-mix(in srgb, var(--gold-soft) 62%, transparent);
   color: var(--green);
 }
 .page-surah .ps-name { font-size: 16px; font-weight: 600; }
@@ -787,6 +805,7 @@ body.has-player .app { padding-bottom: 205px; }
 }
 .pf-num { color: var(--gold); font-size: 13px; font-weight: 600; }
 .pf-of::before { content: "/ "; }
+.page-foot span { padding: 1px 8px; border: 1px solid var(--page-line); border-radius: 999px; background: var(--page); }
 
 .page-nav { display: flex; gap: 8px; margin: 0 0 10px; }
 .pn {
@@ -831,3 +850,44 @@ body.has-player .app { padding-bottom: 205px; }
   font-size: 13px;
 }
 .page-grid .pg.on { border-color: var(--gold); background: var(--gold-soft); font-weight: 600; }
+
+/* ---------- مسابقة ختمة ---------- */
+
+.reminder {
+  margin: 0 0 16px;
+  padding: 13px 16px;
+  border: 1px solid var(--gold);
+  border-radius: 12px;
+  background: var(--gold-soft);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.musabaqa .muted { color: var(--ink-soft); font-size: 13px; line-height: 1.85; margin: 8px 0 4px; }
+.field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 10px 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.field input, .field select {
+  flex: 1;
+  max-width: 62%;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  min-height: 44px;
+}
+.musabaqa .btn { width: 100%; margin-top: 10px; }
+.btn[disabled] { opacity: .55; pointer-events: none; }
+.ghost-btn { background: transparent !important; border-color: transparent !important; color: var(--ink-soft) !important; margin-top: 4px !important; }
+.mus-done-note { color: var(--gold); font-size: 14px; font-weight: 600; margin: 12px 0 0; }

@@ -114,7 +114,7 @@
 
   /* ---------------- dedication ---------------- */
 
-  var DEDICATION_TEXT = 'صدقة جارية على روح جدي وجدتي، رحم الله أموات المسلمين جميعًا.';
+  var DEDICATION_TEXT = 'صدقة جارية على روح جدي وجدتي وعمي، رحم الله أموات المسلمين جميعًا.';
 
   function dedicationText() { return DEDICATION_TEXT; }
 

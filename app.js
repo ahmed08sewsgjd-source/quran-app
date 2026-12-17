@@ -74,6 +74,26 @@
   }
 
 
+  var TAFSIR = null;
+
+  function loadTafsir() {
+    if (TAFSIR) return Promise.resolve(TAFSIR);
+    return fetch('data/tafsir.json', { cache: 'force-cache' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (d) { TAFSIR = d; return d; });
+  }
+
+  function setTab(name) {
+    var nav = document.getElementById('tabs');
+    if (!nav) return;
+    nav.hidden = (name === 'none');
+    var links = nav.querySelectorAll('a');
+    for (var i = 0; i < links.length; i++) {
+      if (links[i].getAttribute('data-tab') === name) links[i].setAttribute('aria-current', 'page');
+      else links[i].removeAttribute('aria-current');
+    }
+  }
+
   /* ---------------- theme ---------------- */
 
   function applyTheme(t) {
@@ -452,8 +472,8 @@
 
     var html = '';
     html += '<section class="hero">';
-    html += '<h1>القرآن الكريم</h1>';
-    html += '<p>' + arNum(TOTAL) + ' سورة · ' + esc(state.data.meta.text) + '</p>';
+    html += '<h1>Quran recited</h1>';
+    html += '<p>القرآن الكريم · ' + esc(state.data.meta.text) + ' · ' + arNum(TOTAL) + ' سورة</p>';
     html += '</section>';
 
     html += khatmaHtml();
@@ -500,7 +520,8 @@
     document.getElementById('font-tools').hidden = true;
     playerEl.hidden = true;
     document.body.classList.remove('has-player');
-    document.title = 'القرآن الكريم';
+    setTab('mushaf');
+    document.title = 'Quran recited';
 
     var input = document.getElementById('q');
     input.addEventListener('input', function () {
@@ -583,6 +604,7 @@
 
     app.innerHTML = html;
     document.getElementById('font-tools').hidden = false;
+    setTab('mushaf');
     document.title = 'سورة ' + s.name + ' — القرآن الكريم';
 
     document.getElementById('listen').addEventListener('click', function () {
@@ -685,6 +707,7 @@
     inner.innerHTML =
       '<div class="sheet-head">' + esc(surah.name) + ' · الآية ' + arNum(a) + '</div>' +
       '<button type="button" class="sheet-btn" data-act="mark">' + (marked ? 'إزالة العلامة' : 'حفظ علامة') + '</button>' +
+      '<button type="button" class="sheet-btn" data-act="tafsir">تفسير الآية</button>' +
       '<button type="button" class="sheet-btn" data-act="copy">نسخ الآية</button>' +
       '<button type="button" class="sheet-btn" data-act="share">مشاركة</button>' +
       '<button type="button" class="sheet-btn ghost" data-act="close">إلغاء</button>';
@@ -696,6 +719,8 @@
         if (act === 'mark') {
           var on = toggleMark(s, a);
           toast(on ? 'اتحفظت العلامة' : 'اتشالت العلامة');
+        } else if (act === 'tafsir') {
+          location.hash = '#/tafsir/' + s + '/' + a;
         } else if (act === 'copy') {
           copyText(text + ' — سورة ' + surah.name + '، الآية ' + a);
         } else if (act === 'share') {
@@ -745,11 +770,170 @@
     el.textContent = 'أظهرت ' + arNum(c) + ' من ' + arNum(s.verses.length);
   }
 
+  function renderListen() {
+    var last = parseInt(store('quran.last'), 10);
+    var lastAyah = parseInt(store('quran.ayah'), 10);
+    var html = '';
+    html += '<section class="hero"><h1>السماع</h1><p>ترتيل آية بآية، والآية اللي بتتقرا بتتظلل وتفضل في نص الشاشة.</p></section>';
+
+    if (last >= 1 && last <= TOTAL) {
+      var ls = state.data.surahs[last - 1];
+      html += '<a class="continue" href="#/' + ls.n + (lastAyah ? '/' + lastAyah : '') + '">';
+      html += '<span><span class="label">كمّل السماع من حيث وقفت</span><br><span class="name">سورة ' + esc(ls.name) + (lastAyah ? ' · الآية ' + arNum(lastAyah) : '') + '</span></span>';
+      html += '<span class="go">افتح ←</span></a>';
+    }
+
+    html += '<section class="card"><div class="k-head"><span class="k-title">القارئ</span></div><div class="reciters">';
+    RECITERS.forEach(function (r) {
+      html += '<button type="button" class="reciter' + (r.id === player.reciter ? ' on' : '') + '" data-reciter="' + r.id + '">' + esc(r.name) + '</button>';
+    });
+    html += '</div></section>';
+
+    html += '<section class="card"><div class="k-head"><span class="k-title">السرعة والتكرار</span></div><div class="listen-opts">';
+    html += '<label class="opt"><span>السرعة</span><select id="l-rate">' +
+      ['0.75', '1', '1.25', '1.5'].map(function (v) {
+        return '<option value="' + v + '"' + (parseFloat(v) === player.rate ? ' selected' : '') + '>' + arNum(v.replace('.', '٫')) + '×</option>';
+      }).join('') + '</select></label>';
+    html += '<label class="opt"><span>التكرار</span><select id="l-repeat">' +
+      [['1', 'مرة واحدة'], ['2', 'مرتين'], ['3', '٣ مرات'], ['5', '٥ مرات'], ['10', '١٠ مرات'], ['0', 'بلا نهاية']].map(function (p) {
+        return '<option value="' + p[0] + '"' + (parseInt(p[0], 10) === player.repeat ? ' selected' : '') + '>' + p[1] + '</option>';
+      }).join('') + '</select></label>';
+    html += '</div><p class="hint">التكرار والنطاق بيتظبطوا من ⚙ جوه المشغّل وانت بتسمع.</p></section>';
+
+    html += '<p class="section-note">اختار سورة من الفهرس تحت، وهتلاقي زر «اسمع السورة» جوه السورة.</p>';
+    html += listHtml(state.data.surahs);
+
+    app.innerHTML = html;
+    document.getElementById('font-tools').hidden = true;
+    playerEl.hidden = true;
+    document.body.classList.remove('has-player');
+    setTab('listen');
+    document.title = 'السماع — Quran recited';
+    window.scrollTo(0, 0);
+
+    var btns = app.querySelectorAll('.reciter');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].addEventListener('click', function () {
+        player.reciter = this.getAttribute('data-reciter');
+        store('quran.reciter', player.reciter);
+        var all = app.querySelectorAll('.reciter');
+        for (var k = 0; k < all.length; k++) all[k].classList.remove('on');
+        this.classList.add('on');
+        var sel = document.getElementById('opt-reciter');
+        if (sel) sel.value = player.reciter;
+      });
+    }
+    var rateSel = document.getElementById('l-rate');
+    rateSel.addEventListener('change', function () {
+      player.rate = parseFloat(rateSel.value);
+      store('quran.rate', String(player.rate));
+      var sel = document.getElementById('opt-rate');
+      if (sel) sel.value = String(player.rate);
+      audio.playbackRate = player.rate;
+    });
+    var repSel = document.getElementById('l-repeat');
+    repSel.addEventListener('change', function () {
+      player.repeat = parseInt(repSel.value, 10);
+      store('quran.repeat', String(player.repeat));
+      var sel = document.getElementById('opt-repeat');
+      if (sel) sel.value = String(player.repeat);
+    });
+  }
+
+  function renderTafsir() {
+    var html = '';
+    html += '<section class="hero"><h1>التفسير</h1><p>المختصر في التفسير تحت كل آية، ويشتغل أوفلاين بعد أول فتح.</p></section>';
+    html += '<div class="search"><input id="tq" type="search" inputmode="search" autocomplete="off" placeholder="ابحث باسم السورة أو رقمها" aria-label="ابحث باسم السورة أو رقمها"><span class="icon" aria-hidden="true">⌕</span></div>';
+    html += '<div id="tafsir-list"></div>';
+    app.innerHTML = html;
+    document.getElementById('font-tools').hidden = true;
+    playerEl.hidden = true;
+    document.body.classList.remove('has-player');
+    setTab('tafsir');
+    document.title = 'التفسير — Quran recited';
+    window.scrollTo(0, 0);
+
+    function paint(q) {
+      var wrap = document.getElementById('tafsir-list');
+      var nq = normalize(q || '');
+      var qn = latinDigits(q || '').replace(/[^0-9]/g, '');
+      var shown = state.data.surahs.filter(function (s) { return matches(s, nq, qn); });
+      var out = '<ul class="list">';
+      shown.forEach(function (s) {
+        out += '<li><a class="row" href="#/tafsir/' + s.n + '"><span class="num">' + arNum(s.n) + '</span><span class="row-main"><span class="row-name">' + esc(s.name) + '</span><br><span class="row-meta">' + esc(surahMeta(s)) + '</span></span><span class="chev">‹</span></a></li>';
+      });
+      out += '</ul>';
+      wrap.innerHTML = shown.length ? out : '<p class="empty">مفيش سورة بالاسم ده.</p>';
+    }
+    paint('');
+    var input = document.getElementById('tq');
+    input.addEventListener('input', function () { paint(input.value); });
+  }
+
+  function renderTafsirSurah(n, jumpAyah) {
+    var s = state.data.surahs[n - 1];
+    var html = '';
+    html += '<nav class="crumbs"><a href="#/tafsir">← التفسير</a></nav>';
+    html += '<header class="surah-head"><div class="kicker">التفسير الميسر</div><h1>' + esc(s.name) + '</h1><div class="meta">' + esc(surahMeta(s)) + '</div></header>';
+    html += '<div id="tafsir-body"><p class="loading">بجهّز التفسير…</p></div>';
+    app.innerHTML = html;
+    document.getElementById('font-tools').hidden = true;
+    playerEl.hidden = true;
+    document.body.classList.remove('has-player');
+    setTab('tafsir');
+    document.title = 'تفسير سورة ' + s.name + ' — Quran recited';
+
+    loadTafsir().then(function (d) {
+      var list = (d.tafsir && d.tafsir[String(s.n)]) || [];
+      var body = document.getElementById('tafsir-body');
+      if (!body) return;
+      var out = '';
+      s.verses.forEach(function (v, i) {
+        var t = list[i] || 'التفسير مش متاح للآية دي.';
+        out += '<article class="tafsir-item" id="t' + (i + 1) + '">';
+        out += '<p class="tafsir-ayah">' + esc(v) + ' <span class="ayah-num">' + arNum(i + 1) + '</span></p>';
+        out += '<p class="tafsir-text">' + esc(t) + '</p>';
+        out += '</article>';
+      });
+      out += '<p class="foot">المصدر: المختصر في التفسير — عبر alquran.cloud (ar.muyassar).</p>';
+      body.innerHTML = out;
+      if (jumpAyah) {
+        var el = document.getElementById('t' + jumpAyah);
+        if (el) setTimeout(function () { try { el.scrollIntoView({ block: 'center' }); } catch (e) {} }, 80);
+      } else {
+        window.scrollTo(0, 0);
+      }
+    }).catch(function () {
+      var body = document.getElementById('tafsir-body');
+      if (body) body.innerHTML = '<p class="empty">مش قادر أحمّل التفسير. اتأكد من الاتصال وجرّب تاني.</p>';
+    });
+  }
+
+  function renderCommunity() {
+    var html = '';
+    html += '<section class="hero"><h1>المجتمع</h1><p>مساحة للمنشورات الدينية بين المستخدمين.</p></section>';
+    html += '<section class="card soon">';
+    html += '<div class="soon-badge">قريبًا</div>';
+    html += '<p>هنا هتكون المنشورات الدينية اللي بينزلها المستخدمون، مع مراجعة للمحتوى وحذف أي حاجة غلط.</p>';
+    html += '<p class="muted">القسم ده محتاج سيرفر وقاعدة بيانات ولوحة إشراف، وشغال عليه. مش هتلاقي هنا تسجيل دخول ولا منشورات وهمية — لما يبقى جاهز هيتفتح هنا.</p>';
+    html += '</section>';
+    html += '<section class="card"><div class="k-head"><span class="k-title">إيه اللي جاهز دلوقتي</span></div>';
+    html += '<p class="muted">المصحف والتفسير والسماع شغالين من التابات تحت. أي حاجة تكتبها أو تنزلها هنا لسه مش متاحة.</p></section>';
+    app.innerHTML = html;
+    document.getElementById('font-tools').hidden = true;
+    playerEl.hidden = true;
+    document.body.classList.remove('has-player');
+    setTab('community');
+    document.title = 'المجتمع — Quran recited';
+    window.scrollTo(0, 0);
+  }
+
   function renderAbout() {
     var html = '';
     html += '<nav class="crumbs"><a href="#/">← الفهرس</a></nav>';
     html += '<section class="about">';
     html += '<h1>عن التطبيق</h1>';
+    html += '<p class="about-name">Quran recited</p>';
     html += '<p class="about-dedication">' + esc(DEDICATION_TEXT) + '</p>';
     html += '<p>تطبيق لقراءة القرآن الكريم وسماعه وحفظه: مصحف عثماني، ترتيل آية بآية، وضع حفظ، ختمة وورد يومي. يعمل أوفلاين بعد أول فتح، وبلا إعلانات.</p>';
     html += '<h2>المصادر</h2>';
@@ -768,7 +952,8 @@
     stopAudio();
     state.surah = 0;
     if (observer) { observer.disconnect(); observer = null; }
-    document.title = 'عن التطبيق — القرآن الكريم';
+    setTab('none');
+    document.title = 'عن التطبيق — Quran recited';
     window.scrollTo(0, 0);
   }
 
@@ -776,6 +961,16 @@
     if (!state.data) return;
     var raw = location.hash.replace(/^#\/?/, '');
     if (raw === 'about') { renderAbout(); return; }
+    if (raw === 'listen') { renderListen(); return; }
+    if (raw === 'community') { renderCommunity(); return; }
+    if (raw === 'tafsir' || raw.indexOf('tafsir/') === 0) {
+      var tp = latinDigits(raw).split('/');
+      var tn = parseInt(tp[1], 10);
+      var ta = parseInt(tp[2], 10);
+      if (tn >= 1 && tn <= TOTAL) renderTafsirSurah(tn, ta >= 1 ? ta : 0);
+      else renderTafsir();
+      return;
+    }
     var parts = latinDigits(raw).split('/');
     var n = parseInt(parts[0], 10);
     var a = parseInt(parts[1], 10);
@@ -918,6 +1113,7 @@
       state.data = data;
       loadProgress();
       route();
+      setTimeout(function () { loadTafsir().catch(function () {}); }, 4000);
     })
     .catch(function () {
       fail('مش قادر أحمّل نص القرآن. اتأكد من الاتصال بالإنترنت وجرّب تحديث الصفحة.');

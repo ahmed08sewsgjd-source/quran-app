@@ -1,7 +1,7 @@
 {
-  "name": "القرآن الكريم",
-  "short_name": "القرآن",
-  "description": "المصحف العثماني: قراءة وسماع آية بآية، وضع حفظ، ورد يومي، وتتبّع الختمة.",
+  "name": "Quran recited",
+  "short_name": "Quran recited",
+  "description": "Quran recited — مصحف عثماني: قراءة وسماع آية بآية، تفسير ميسر، وضع حفظ، ورد يومي، وتتبّع الختمة.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",

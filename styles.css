@@ -525,3 +525,100 @@ body.has-player .app { padding-bottom: 150px; }
 .about-list li { font-size: 14.5px; color: var(--ink-soft); line-height: 1.9; }
 .about-list a, .about-link { color: var(--green); text-decoration: underline; }
 .about-version { color: var(--ink-soft); font-size: 13px; }
+
+/* ---------- bottom tabs ---------- */
+
+.tabs {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 25;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: color-mix(in srgb, var(--paper-2) 96%, transparent);
+  backdrop-filter: blur(14px);
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tabs a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 56px;
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+.tabs .ti { font-size: 17px; line-height: 1; }
+.tabs a[aria-current="page"] { color: var(--green); font-weight: 600; }
+
+.app { padding-bottom: 88px; }
+body.has-player .app { padding-bottom: 205px; }
+.player { bottom: calc(56px + env(safe-area-inset-bottom)); }
+
+/* ---------- section bits ---------- */
+
+.card {
+  margin: 0 0 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper-2);
+  box-shadow: var(--shadow);
+}
+.card p { margin: 0 0 10px; font-size: 14.5px; line-height: 1.9; }
+.card p:last-child { margin-bottom: 0; }
+.card .muted { color: var(--ink-soft); font-size: 13.5px; }
+
+.reciters { display: flex; flex-wrap: wrap; gap: 8px; }
+.reciter {
+  font: inherit;
+  font-size: 13.5px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  min-height: 44px;
+}
+.reciter.on { background: var(--green-soft); border-color: var(--gold); font-weight: 600; }
+
+.listen-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hint { color: var(--ink-soft); font-size: 12.5px; margin: 10px 0 0 !important; }
+.section-note { color: var(--ink-soft); font-size: 13px; margin: 6px 0 12px; }
+
+.soon-badge {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gold);
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  padding: 4px 12px;
+  margin-bottom: 12px;
+}
+
+.tafsir-item {
+  padding: 0 0 20px;
+  margin: 0 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+.tafsir-ayah {
+  font-family: "Amiri Quran", "Traditional Arabic", serif;
+  font-size: calc(var(--verse-size) - 2px);
+  line-height: 2.05;
+  margin: 0 0 10px;
+  text-align: right;
+}
+.tafsir-text {
+  font-size: 14.5px;
+  line-height: 1.95;
+  color: var(--ink);
+  margin: 0;
+  background: var(--green-soft);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.about-name { color: var(--gold); font-size: 14px; margin: -6px 0 14px !important; }

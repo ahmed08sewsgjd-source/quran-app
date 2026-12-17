@@ -25,17 +25,33 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build debug APK
+      - name: Write signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "KEYSTORE_BASE64 secret is missing - refusing to build an unsigned-for-release APK"
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/quran-release.jks"
+          ls -l "$RUNNER_TEMP/quran-release.jks"
+
+      - name: Build signed release APK
         working-directory: android
-        run: gradle assembleDebug --no-daemon --stacktrace
+        env:
+          QURAN_KEYSTORE: ${{ runner.temp }}/quran-release.jks
+          QURAN_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          QURAN_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          QURAN_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle assembleRelease --no-daemon --stacktrace
 
       - name: Show APK
         working-directory: android
-        run: ls -la app/build/outputs/apk/debug/
+        run: ls -la app/build/outputs/apk/release/
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: quran-app-445
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: quran-app-446
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error

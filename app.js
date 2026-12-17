@@ -8,7 +8,7 @@
   var TOTAL = 114;
   var TOTAL_AYAHS = 6236;
   var TOTAL_PAGES = 604;
-  var VERSION = '445';
+  var VERSION = '446';
   var AUDIO_BASE = 'https://everyayah.com/data/';
 
   var RECITERS = [

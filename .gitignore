@@ -1,2 +1,8 @@
 .DS_Store
 Thumbs.db
+
+# signing material never belongs in the repo
+*.jks
+*.keystore
+store.pass
+key.pass

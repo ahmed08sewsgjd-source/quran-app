@@ -354,11 +354,16 @@
     return s.place + ' · ' + arNum(s.verses.length) + (s.verses.length <= 10 ? ' آيات' : ' آية');
   }
 
+  function fmtPct(v) {
+    var txt = v < 10 ? (Math.round(v * 10) / 10).toFixed(1).replace('.', '٫') : String(Math.round(v));
+    return arNum(txt);
+  }
+
   function khatmaHtml() {
     var st = stats();
     var juz = currentJuz();
     return '<section class="khatma">' +
-      '<div class="k-head"><span class="k-title">الختمة</span><span class="k-pct">' + arNum(st.pct) + '٪</span></div>' +
+      '<div class="k-head"><span class="k-title">الختمة</span><span class="k-pct">' + fmtPct(st.pct) + '٪</span></div>' +
       '<div class="k-bar"><span style="width:' + st.pct + '%"></span></div>' +
       '<div class="k-foot">' + arNum(st.done) + ' آية من ' + arNum(TOTAL_AYAHS) + ' · قريت ' + arNum(st.read) + ' · سمعت ' + arNum(st.heard) + '</div>' +
       '<div class="k-foot">أنت في الجزء ' + arNum(juz) + ' من ٣٠</div>' +
@@ -373,7 +378,7 @@
       return '<option value="' + g + '"' + (g === wird.goal ? ' selected' : '') + '>' + arNum(g) + '</option>';
     }).join('');
     return '<section class="wird">' +
-      '<div class="k-head"><span class="k-title">ورد اليوم</span><span class="k-count">' + arNum(wird.count) + ' / ' + arNum(wird.goal) + ' آية</span></div>' +
+      '<div class="k-head"><span class="k-title">ورد اليوم</span><span class="k-count">' + arNum(wird.count) + ' من ' + arNum(wird.goal) + ' آية</span></div>' +
       '<div class="w-bar"><span style="width:' + pct + '%"></span></div>' +
       '<div class="k-foot">' + (wird.count >= wird.goal ? 'خلصت وردك النهاردة، ربنا يتقبل.' : 'فاضل ' + arNum(wird.goal - wird.count) + ' آية.') +
       ' <label class="goal">الهدف <select id="goal">' + opts + '</select></label></div>' +

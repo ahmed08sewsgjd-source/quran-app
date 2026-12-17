@@ -598,8 +598,8 @@
     if (avail < 200) return;
     var fs = base, guard = 0;
     document.documentElement.style.setProperty('--page-size', fs + 'px');
-    while (frame.getBoundingClientRect().height > avail && fs > 13 && guard++ < 60) {
-      fs -= 1;
+    while (frame.getBoundingClientRect().height > avail && fs > 13 && guard++ < 70) {
+      fs -= 0.5;
       document.documentElement.style.setProperty('--page-size', fs + 'px');
     }
   }

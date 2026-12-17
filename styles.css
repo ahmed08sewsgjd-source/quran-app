@@ -1209,3 +1209,24 @@ html[data-theme="dark"] .cube-orn { color: rgba(190, 226, 205, .55); }
 /* adhan card: stacked, full-width actions */
 .card .btn { display: block; width: 100%; margin-top: 10px; }
 .card .btn.ghost-btn { margin-top: 6px; }
+
+/* ---------- names: Arabic first, English as the label ---------- */
+
+.hero-ar {
+  font-family: "Amiri Quran", "Traditional Arabic", serif;
+  font-size: 40px;
+  line-height: 1.5;
+  margin: 0 0 2px;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+.hero-en { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 8px; }
+.hero-meta { font-size: 13px; color: var(--ink-soft); margin: 0; }
+.about-ar-name {
+  font-family: "Amiri Quran", "Traditional Arabic", serif;
+  font-size: 32px;
+  line-height: 1.6;
+  color: var(--green);
+  margin: 0 0 2px !important;
+}
+.about-name { letter-spacing: .12em; text-transform: uppercase; font-size: 12px !important; color: var(--ink-soft) !important; margin: 0 0 16px !important; }

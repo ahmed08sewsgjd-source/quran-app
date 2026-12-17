@@ -1028,8 +1028,9 @@
         '<span class="cube-tag">صدقة جارية</span>' +
       '</div></section>';
     html += '<section class="hero">';
-    html += '<h1>Quran recited</h1>';
-    html += '<p>القرآن الكريم · ' + esc(state.data.meta.text) + ' · ' + arNum(TOTAL) + ' سورة</p>';
+    html += '<h1 class="hero-ar">قرآن يُتلى</h1>';
+    html += '<p class="hero-en">Quran recited</p>';
+    html += '<p class="hero-meta">القرآن الكريم · ' + esc(state.data.meta.text) + ' · ' + arNum(TOTAL) + ' سورة</p>';
     html += '</section>';
 
     html += '<a class="page-card" href="#/page/' + lastPage() + '">' +
@@ -1606,6 +1607,7 @@
     html += '<nav class="crumbs"><a href="#/">← الفهرس</a></nav>';
     html += '<section class="about">';
     html += '<h1>عن التطبيق</h1>';
+    html += '<p class="about-ar-name">قرآن يُتلى</p>';
     html += '<p class="about-name">Quran recited</p>';
     html += '<p class="about-dedication">' + esc(DEDICATION_TEXT) + '</p>';
     html += '<p>تطبيق لقراءة القرآن الكريم وسماعه وحفظه: مصحف عثماني، ترتيل آية بآية، تفسير ميسر، وضع حفظ، ختمة وورد يومي. يعمل أوفلاين بعد أول فتح، وبلا إعلانات.</p>';

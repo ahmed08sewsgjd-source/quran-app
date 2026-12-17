@@ -358,41 +358,12 @@ public class MainActivity extends Activity implements AssistantService.Listener 
         if (intent == null) return;
         String command = intent.getStringExtra("cmd");
         String path = intent.getStringExtra("cmdFile");
-        String asset = intent.getStringExtra("cmdAsset");
         if (path != null) {
             String fromFile = readFile(path);
             if (fromFile != null && !fromFile.trim().isEmpty()) command = fromFile;
         }
-        if (asset != null) {
-            String fromAsset = readAsset(asset);
-            if (fromAsset != null && !fromAsset.trim().isEmpty()) command = fromAsset;
-        }
         if (command == null || command.trim().isEmpty()) return;
         send(command.trim());
-    }
-
-    private String readAsset(String name) {
-        java.io.InputStream in = null;
-        try {
-            in = getAssets().open(name);
-            BufferedReader reader = new BufferedReader(new java.io.InputStreamReader(in, "UTF-8"));
-            StringBuilder sb = new StringBuilder();
-            String line;
-            while ((line = reader.readLine()) != null) {
-                if (sb.length() > 0) sb.append(' ');
-                sb.append(line.trim());
-            }
-            return sb.toString();
-        } catch (Exception e) {
-            return null;
-        } finally {
-            if (in != null) {
-                try {
-                    in.close();
-                } catch (Exception ignored) {
-                }
-            }
-        }
     }
 
     private String readFile(String path) {

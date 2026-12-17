@@ -853,6 +853,7 @@
     if (!adhanAudio) {
       adhanAudio = new Audio(ADHAN_URL);
       adhanAudio.preload = 'none';
+      window.__adhan = adhanAudio;
     }
     return adhanAudio;
   }

@@ -718,7 +718,7 @@ body.has-player .app { padding-bottom: 205px; }
 .mushaf { margin: 0 0 16px; }
 .page-frame {
   position: relative;
-  padding: 16px 15px 8px;
+  padding: 13px 13px 6px;
   border: 1px solid var(--page-line);
   border-radius: 8px;
   background: var(--page);
@@ -736,8 +736,8 @@ body.has-player .app { padding-bottom: 205px; }
 .page-meta {
   display: flex;
   justify-content: space-between;
-  padding: 0 2px 9px;
-  margin-bottom: 11px;
+  padding: 0 2px 7px;
+  margin-bottom: 8px;
   border-bottom: 1px solid var(--page-line);
   font-size: 11px;
   color: var(--ink-soft);
@@ -745,7 +745,7 @@ body.has-player .app { padding-bottom: 205px; }
 .page-text {
   font-family: "Amiri Quran", "Traditional Arabic", serif;
   font-size: var(--page-size, var(--verse-size));
-  line-height: 2.3;
+  line-height: 2.12;
   margin: 0 0 2px;
   text-align: justify;
   text-align-last: center;
@@ -755,16 +755,16 @@ body.has-player .app { padding-bottom: 205px; }
   font-family: "Amiri Quran", "Traditional Arabic", serif;
   font-size: calc(var(--page-size, var(--verse-size)) - 2px);
   text-align: center;
-  margin: 2px 0 8px;
-  line-height: 2;
+  margin: 0 0 5px;
+  line-height: 1.95;
 }
 .page-surah {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  margin: 12px 0 6px;
-  padding: 6px 0;
+  margin: 7px 0 3px;
+  padding: 4px 0;
   border-top: 1px solid var(--page-line);
   border-bottom: 1px solid var(--page-line);
   color: var(--green);
@@ -779,8 +779,8 @@ body.has-player .app { padding-bottom: 205px; }
   align-items: center;
   justify-content: center;
   gap: 5px;
-  margin-top: 10px;
-  padding-top: 8px;
+  margin-top: 7px;
+  padding-top: 6px;
   border-top: 1px solid var(--page-line);
   font-size: 12px;
   color: var(--ink-soft);

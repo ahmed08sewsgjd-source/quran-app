@@ -355,6 +355,7 @@
   }
 
   function fmtPct(v) {
+    if (v <= 0) return arNum(0);
     var txt = v < 10 ? (Math.round(v * 10) / 10).toFixed(1).replace('.', '٫') : String(Math.round(v));
     return arNum(txt);
   }

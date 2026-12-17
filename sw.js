@@ -1,4 +1,4 @@
-var CACHE = 'quran-shell-v16';
+var CACHE = 'quran-shell-v444';
 var SHELL = [
   './',
   './index.html',
@@ -65,48 +65,6 @@ self.addEventListener('fetch', function (event) {
   );
 });
 
-/* ---------- مسابقة ختمة: تذكير ---------- */
-
-function stateCache() { return caches.open('quran-state'); }
-
-function readState() {
-  return stateCache()
-    .then(function (c) { return c.match('/state/musabaqa'); })
-    .then(function (res) { return res ? res.json() : null; })
-    .catch(function () { return null; });
-}
-
-function todayKey() {
-  var d = new Date();
-  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
-}
-
-function checkKhatma() {
-  return readState().then(function (m) {
-    if (!m || !m.start || !m.name) return;
-    var days = Math.max(1, Math.ceil(6236 / Math.max(1, m.perDay)));
-    var done = Object.keys(m.days || {}).filter(function (k) { return m.days[k]; }).length;
-    if (done >= days) return;
-    if (m.days && m.days[todayKey()]) return;
-    return self.registration.showNotification('مسابقة ختمة', {
-      body: 'عليك دين لازم تؤديه لربك',
-      icon: 'icons/icon-192.png',
-      badge: 'icons/icon-192.png',
-      tag: 'khatma',
-      dir: 'rtl',
-      lang: 'ar'
-    });
-  }).catch(function () {});
-}
-
-self.addEventListener('periodicsync', function (event) {
-  if (event.tag === 'khatma-reminder') event.waitUntil(checkKhatma());
-});
-
-self.addEventListener('sync', function (event) {
-  if (event.tag === 'khatma-reminder') event.waitUntil(checkKhatma());
-});
-
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
   event.waitUntil(
@@ -115,21 +73,4 @@ self.addEventListener('notificationclick', function (event) {
       if (self.clients.openWindow) return self.clients.openWindow('./');
     })
   );
-});
-
-/* ---------- Web Push ---------- */
-
-self.addEventListener('push', function (event) {
-  var data = {};
-  try { data = event.data ? event.data.json() : {}; }
-  catch (e) { data = { body: event.data ? event.data.text() : '' }; }
-  event.waitUntil(self.registration.showNotification(data.title || 'مسابقة ختمة', {
-    body: data.body || 'عليك دين لازم تؤديه لربك',
-    icon: 'icons/icon-192.png',
-    badge: 'icons/icon-192.png',
-    tag: 'khatma',
-    dir: 'rtl',
-    lang: 'ar',
-    data: { url: data.url || './' }
-  }));
 });

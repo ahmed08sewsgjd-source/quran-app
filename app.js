@@ -8,6 +8,7 @@
   var TOTAL = 114;
   var TOTAL_AYAHS = 6236;
   var TOTAL_PAGES = 604;
+  var VERSION = '444';
   var AUDIO_BASE = 'https://everyayah.com/data/';
 
   var RECITERS = [
@@ -443,283 +444,6 @@
     return arNum(txt);
   }
 
-  function khatmaHtml() {
-    var st = stats();
-    var juz = currentJuz();
-    return '<section class="khatma">' +
-      '<div class="k-head"><span class="k-title">الختمة</span><span class="k-pct">' + fmtPct(st.pct) + '٪</span></div>' +
-      '<div class="k-bar"><span style="width:' + st.pct + '%"></span></div>' +
-      '<div class="k-foot">' + arNum(st.done) + ' آية من ' + arNum(TOTAL_AYAHS) + ' · قريت ' + arNum(st.read) + ' · سمعت ' + arNum(st.heard) + '</div>' +
-      '<div class="k-foot">أنت في الجزء ' + arNum(juz) + ' من ٣٠</div>' +
-      '</section>';
-  }
-
-  function wirdHtml() {
-    loadWird();
-    var pct = Math.min(100, Math.round((wird.count / wird.goal) * 100));
-    var goals = [10, 20, 50, 100, 200];
-    var opts = goals.map(function (g) {
-      return '<option value="' + g + '"' + (g === wird.goal ? ' selected' : '') + '>' + arNum(g) + '</option>';
-    }).join('');
-    return '<section class="wird">' +
-      '<div class="k-head"><span class="k-title">ورد اليوم</span><span class="k-count">' + arNum(wird.count) + ' من ' + arNum(wird.goal) + ' آية</span></div>' +
-      '<div class="w-bar"><span style="width:' + pct + '%"></span></div>' +
-      '<div class="k-foot">' + (wird.count >= wird.goal ? 'خلصت وردك النهاردة، ربنا يتقبل.' : 'فاضل ' + arNum(wird.goal - wird.count) + ' آية.') +
-      ' <label class="goal">الهدف <select id="goal">' + opts + '</select></label></div>' +
-      '</section>';
-  }
-
-  /* ---------------- مسابقة ختمة ---------------- */
-
-  var REMIND = 'عليك دين لازم تؤديه لربك';
-  var mus = { name: '', perDay: 20, start: '', days: {} };
-
-  function loadMus() {
-    try {
-      var d = JSON.parse(store('quran.musabaqa') || 'null');
-      if (d && typeof d === 'object' && d.days && typeof d.days === 'object') mus = d;
-    } catch (e) {}
-    if (!mus.perDay) mus.perDay = 20;
-    if (mus.start && mus.name) mirrorMus();
-  }
-
-  function saveMus() {
-    store('quran.musabaqa', JSON.stringify(mus));
-    mirrorMus();
-  }
-
-  function mirrorMus() {
-    if (!('caches' in window)) return;
-    try {
-      caches.open('quran-state').then(function (c) {
-        return c.put('/state/musabaqa', new Response(JSON.stringify(mus), { headers: { 'Content-Type': 'application/json' } }));
-      }).catch(function () {});
-    } catch (e) {}
-  }
-
-  function musDays() { return Math.max(1, Math.ceil(TOTAL_AYAHS / Math.max(1, mus.perDay))); }
-  function musDone() { return Object.keys(mus.days).filter(function (k) { return mus.days[k]; }).length; }
-  function musToday() { return !!mus.days[todayKey()]; }
-  function musDayNo() {
-    if (!mus.start) return 0;
-    var a = new Date(mus.start + 'T00:00:00'), b = new Date(todayKey() + 'T00:00:00');
-    return Math.floor((b - a) / 86400000) + 1;
-  }
-  function musBehind() {
-    var n = musDayNo() - 1 - musDone();
-    return n > 0 ? n : 0;
-  }
-  function musFinished() { return musDone() >= musDays(); }
-
-  function notify(title, body) {
-    try {
-      if (!('Notification' in window) || Notification.permission !== 'granted') return false;
-      new Notification(title, { body: body, icon: 'icons/icon-192.png', tag: 'khatma' });
-      return true;
-    } catch (e) { return false; }
-  }
-
-  function remindNow(silent) {
-    if (!mus.start || !mus.name || musFinished() || musToday()) return false;
-    if (!silent) notify(REMIND, 'مسابقة ختمة · يومك ' + musDayNo() + ' · ' + mus.perDay + ' آية');
-    return true;
-  }
-
-  function musCard() {
-    var h = '<section class="card musabaqa">';
-    if (!mus.start || !mus.name) {
-      h += '<div class="k-head"><span class="k-title">مسابقة ختمة</span><span class="k-count">' + arNum(TOTAL_AYAHS) + ' آية</span></div>';
-      h += '<p class="muted">اكتب اسمك، وحدد كم آية تقدر تقرا كل يوم، والتطبيق يذكّرك كل يوم لحد ما تختم.</p>';
-      h += '<label class="field">اسمك<input id="mus-name" type="text" maxlength="40" placeholder="اكتب اسمك" value="' + esc(mus.name || '') + '"></label>';
-      h += '<label class="field">آيات في اليوم<select id="mus-perday">';
-      [10, 20, 50, 100, 150, 200, 300].forEach(function (v) {
-        h += '<option value="' + v + '"' + (v === mus.perDay ? ' selected' : '') + '>' + arNum(v) + '</option>';
-      });
-      h += '</select></label>';
-      h += '<p class="muted mus-hint" id="mus-hint">يعني تختم في ' + arNum(Math.ceil(TOTAL_AYAHS / mus.perDay)) + ' يوم.</p>';
-      h += '<button type="button" class="btn primary" id="mus-start">ابدأ المسابقة</button>';
-      h += '</section>';
-      return h;
-    }
-    var days = musDays(), done = musDone(), dayNo = musDayNo();
-    var pct = Math.round(done / days * 100);
-    h += '<div class="k-head"><span class="k-title">مسابقة ختمة · ' + esc(mus.name) + '</span><span class="k-count">يومك ' + arNum(Math.min(dayNo, days)) + ' من ' + arNum(days) + '</span></div>';
-    h += '<div class="k-bar"><span style="width:' + pct + '%"></span></div>';
-    h += '<div class="k-foot">' + arNum(mus.perDay) + ' آية كل يوم · خلصت ' + arNum(done) + ' يوم، فاضل ' + arNum(Math.max(0, days - done));
-    if (musBehind() > 0 && !musFinished()) h += ' · عليك ' + arNum(musBehind()) + ' يوم';
-    h += '</div>';
-    if (musFinished()) {
-      h += '<p class="mus-done-note">تمت الختمة، ربنا يتقبل.</p>';
-    } else {
-      h += '<button type="button" class="btn primary" id="mus-done"' + (musToday() ? ' disabled' : '') + '>' +
-        (musToday() ? 'خلصت النهاردة ✓' : 'خلصت') + '</button>';
-    }
-    h += '<button type="button" class="btn small ghost-btn" id="mus-reset">ابدأ من جديد</button>';
-    h += '</section>';
-    return h;
-  }
-
-  var remindTimer = null;
-  function scheduleReminder() {
-    clearTimeout(remindTimer);
-    if (!mus.start || !mus.name || musFinished() || musToday()) return;
-    var now = new Date();
-    var target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 20, 0, 0, 0);
-    if (target <= now) target = new Date(now.getTime() + 60 * 60 * 1000);
-    remindTimer = setTimeout(function () {
-      if (remindNow(false)) toast(REMIND);
-      scheduleReminder();
-    }, target - now);
-  }
-
-  function wireMus() {
-    var start = document.getElementById('mus-start');
-    if (start) {
-      start.addEventListener('click', function () {
-        var nameEl = document.getElementById('mus-name');
-        var perEl = document.getElementById('mus-perday');
-        var name = (nameEl.value || '').trim();
-        if (!name) { toast('اكتب اسمك الأول'); nameEl.focus(); return; }
-        mus.name = name;
-        mus.perDay = parseInt(perEl.value, 10) || 20;
-        mus.start = todayKey();
-        mus.days = {};
-        saveMus();
-        if ('Notification' in window && Notification.permission === 'default') {
-          Notification.requestPermission().catch(function () {});
-        }
-        if (navigator.serviceWorker && navigator.serviceWorker.ready) {
-          navigator.serviceWorker.ready.then(function (reg) {
-            if ('periodicSync' in reg) {
-              try { reg.periodicSync.register('khatma-reminder', { minInterval: 12 * 60 * 60 * 1000 }).catch(function () {}); } catch (e) {}
-            }
-          });
-        }
-        toast('بدأت المسابقة · ' + arNum(mus.perDay) + ' آية كل يوم');
-        renderHome();
-      });
-    }
-    var doneBtn = document.getElementById('mus-done');
-    if (doneBtn) {
-      doneBtn.addEventListener('click', function () {
-        mus.days[todayKey()] = 1;
-        saveMus();
-        toast(musFinished() ? 'تمت الختمة، ربنا يتقبل' : 'اتحسب النهاردة ✓');
-        renderHome();
-      });
-    }
-    var perSel = document.getElementById('mus-perday');
-    if (perSel) {
-      perSel.addEventListener('change', function () {
-        var hint = document.getElementById('mus-hint');
-        if (hint) hint.textContent = 'يعني تختم في ' + arNum(Math.ceil(TOTAL_AYAHS / (parseInt(perSel.value, 10) || 20))) + ' يوم.';
-      });
-    }
-    var reset = document.getElementById('mus-reset');
-    if (reset) {
-      reset.addEventListener('click', function () {
-        mus = { name: '', perDay: mus.perDay || 20, start: '', days: {} };
-        saveMus();
-        renderHome();
-      });
-    }
-  }
-
-  /* ---------------- Web Push (تذكير يومي حقيقي) ---------------- */
-
-  var PUSH = null;
-  var pushReady = false;
-
-  function loadPushConfig() {
-    return fetch('push/config.json', { cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .catch(function () { return null; })
-      .then(function (c) {
-        if (c && c.endpoint && c.publicKey) PUSH = c;
-        pushReady = true;
-        return PUSH;
-      });
-  }
-
-  function pushSupported() {
-    return !!(PUSH && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window);
-  }
-
-  function urlB64(str) {
-    var pad = new Array(4 - (str.length % 4 || 4) + 1).join('=');
-    var b = atob((str + pad).replace(/-/g, '+').replace(/_/g, '/'));
-    var out = new Uint8Array(b.length);
-    for (var i = 0; i < b.length; i++) out[i] = b.charCodeAt(i);
-    return out;
-  }
-
-  function currentSub() {
-    if (!pushSupported()) return Promise.resolve(null);
-    return navigator.serviceWorker.ready
-      .then(function (reg) { return reg.pushManager.getSubscription(); })
-      .catch(function () { return null; });
-  }
-
-  function syncPushState() {
-    if (!pushSupported() || !mus.start) return;
-    currentSub().then(function (sub) {
-      if (!sub) return;
-      fetch(PUSH.endpoint + '/state', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ endpoint: sub.endpoint, doneDate: musToday() ? todayKey() : '' })
-      }).catch(function () {});
-    });
-  }
-
-  function paintPushRow() {
-    var row = document.getElementById('push-row');
-    if (!row) return;
-    if (!pushReady) { row.innerHTML = ''; return; }
-    if (!pushSupported()) {
-      row.innerHTML = '<p class="hint">التذكير اليومي جوه التطبيق بس (بيظهر لما تفتحه).</p>';
-      return;
-    }
-    currentSub().then(function (sub) {
-      if (sub) {
-        row.innerHTML = '<div class="push-on"><span>تذكير يومي ٨ م مفعّل ✓</span><button type="button" class="btn small ghost-btn" id="push-off">إيقاف</button></div>';
-        var off = document.getElementById('push-off');
-        if (off) off.addEventListener('click', function () {
-          fetch(PUSH.endpoint + '/unsubscribe', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ endpoint: sub.endpoint })
-          }).catch(function () {});
-          sub.unsubscribe().catch(function () {});
-          toast('اتوقف التذكير اليومي');
-          paintPushRow();
-        });
-        return;
-      }
-      row.innerHTML = '<button type="button" class="btn small" id="push-on">فعّل تذكير ٨ م حتى لو التطبيق مقفول</button>';
-      var on = document.getElementById('push-on');
-      if (on) on.addEventListener('click', function () {
-        Notification.requestPermission().then(function (perm) {
-          if (perm !== 'granted') { toast('لازم توافق على الإشعارات'); return null; }
-          return navigator.serviceWorker.ready.then(function (reg) {
-            return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64(PUSH.publicKey) });
-          });
-        }).then(function (sub) {
-          if (!sub) return;
-          return fetch(PUSH.endpoint + '/subscribe', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ subscription: sub.toJSON(), name: mus.name, perDay: mus.perDay })
-          }).then(function (r) {
-            if (!r.ok) throw new Error('http ' + r.status);
-            toast('التذكير اليومي اتفعّل');
-            paintPushRow();
-            syncPushState();
-          });
-        }).catch(function () { toast('مش قادر أفعّل التذكير دلوقتي'); });
-      });
-    });
-  }
-
   /* ---------------- مواقيت الصلاة والأذان ---------------- */
 
   var ADHAN_URL = 'https://www.islamcan.com/audio/adhan/azan1.mp3';
@@ -936,38 +660,23 @@
     try { window.AndroidBridge.setPrayerTimes(JSON.stringify({ times: list }), !!prayerCfg.adhan); } catch (e) {}
   }
 
-  function prayerCard() {
-    if (prayerCfg.lat == null) setDefaultPlace();
-    var times = prayerTimesToday();
-    var next = nextPrayerInfo();
-    var h = '<a class="card prayer-card" href="#/prayer">';
-    h += '<div class="k-head"><span class="k-title">مواقيت الصلاة · ' + esc(prayerCfg.place || 'القاهرة') + '</span>';
-    h += '<span class="k-count">' + (next ? esc(next.name) + ' ' + fmtTime(next.time) : '') + '</span></div>';
-    if (next) h += '<div class="prayer-next">' + countdownText(next.at - new Date()) + '</div>';
-    h += '<div class="prayer-row">';
-    PRAYERS.forEach(function (p) {
-      if (p.skip) return;
-      h += '<span class="pt' + (next && next.key === p.key ? ' on' : '') + '"><b>' + esc(p.name) + '</b><i>' + fmtTime(times ? times[p.key] : null) + '</i></span>';
-    });
-    h += '</div>';
-    if (prayerCfg.adhan) h += '<div class="prayer-note">الأذان شغال · ' + 'بيسمع والتطبيق مفتوح</div>';
-    h += '</a>';
-    return h;
-  }
-
   function renderPrayer() {
     if (prayerCfg.lat == null) setDefaultPlace();
     var times = prayerTimesToday();
     var next = nextPrayerInfo();
+    var native = !!(window.AndroidBridge && window.AndroidBridge.setPrayerTimes);
     var html = '';
-    html += '<nav class="crumbs"><a href="#/">← الفهرس</a></nav>';
-    html += '<header class="surah-head"><div class="kicker">مواقيت الصلاة</div><h1>' + esc(prayerCfg.place || 'القاهرة') + '</h1>';
-    html += '<div class="meta">الهيئة المصرية العامة للمساحة · العصر: الجمهور</div></header>';
+
+    html += '<header class="surah-head">';
+    html += '<div class="kicker">المواقيت والمنبه</div>';
+    html += '<h1>مواقيت الصلاة</h1>';
+    html += '<div class="meta">' + esc(prayerCfg.place || 'القاهرة') + ' · الهيئة المصرية العامة للمساحة</div>';
+    html += '</header>';
 
     html += '<div class="card prayer-big">';
     if (next) {
       html += '<div class="pb-label">الصلاة القادمة</div>';
-      html += '<div class="pb-name">' + esc(next.name) + (next.tomorrow ? ' (بكرة)' : '') + '</div>';
+      html += '<div class="pb-name">' + esc(next.name) + (next.tomorrow ? ' · بكرة' : '') + '</div>';
       html += '<div class="pb-time">' + fmtTime(next.time) + '</div>';
       html += '<div class="pb-count" id="pb-count">' + countdownText(next.at - new Date()) + '</div>';
     }
@@ -979,10 +688,17 @@
     html += '</div>';
 
     html += '<div class="card">';
-    html += '<div class="k-head"><span class="k-title">الأذان</span><span class="k-count">' + (prayerCfg.adhan ? 'مفعّل' : 'مقفول') + '</span></div>';
-    html += '<p class="muted">الأذان بيسمع والتطبيق مفتوح. لو التطبيق مقفول مفيش صوت - المتصفح مش بيسمح بتشغيل صوت من غير ما يكون التطبيق مفتوح.</p>';
-    html += '<button type="button" class="btn ' + (prayerCfg.adhan ? 'on' : 'primary') + '" id="adhan-toggle">' + (prayerCfg.adhan ? 'إيقاف الأذان' : 'تشغيل الأذان') + '</button>';
-    html += '<button type="button" class="btn small" id="adhan-test">اسمع الأذان دلوقتي (تجربة)</button>';
+    html += '<div class="k-head"><span class="k-title">المنبه</span><span class="k-count">' + (prayerCfg.adhan ? 'مفعّل' : 'مقفول') + '</span></div>';
+    html += '<p class="muted">' + (native
+      ? 'الأذان بيرن في ميعاد كل صلاة، والموبايل مقفول كمان.'
+      : 'الأذان بيسمع والتطبيق مفتوح. لو عايزه يرن والموبايل مقفول، نزّل نسخة الأندرويد.') + '</p>';
+    html += '<button type="button" class="btn ' + (prayerCfg.adhan ? 'on' : 'primary') + '" id="adhan-toggle">' + (prayerCfg.adhan ? 'إيقاف المنبه' : 'تشغيل المنبه') + '</button>';
+    html += '<button type="button" class="btn small ghost-btn" id="adhan-test">اسمع الأذان دلوقتي</button>';
+    html += '</div>';
+
+    html += '<div class="card">';
+    html += '<div class="k-head"><span class="k-title">المكان</span><span class="k-count">' + esc(prayerCfg.place || 'القاهرة') + '</span></div>';
+    html += '<p class="muted">المواقيت محسوبة على موقعك، ومفيش نت مطلوب بعد كده.</p>';
     html += '<button type="button" class="btn small ghost-btn" id="prayer-locate">حدّد موقعي</button>';
     html += '</div>';
 
@@ -990,14 +706,19 @@
     document.getElementById('font-tools').hidden = true;
     playerEl.hidden = true;
     document.body.classList.remove('has-player');
-    setTab('mushaf');
-    document.title = 'مواقيت الصلاة — Quran recited';
+    setTab('prayer');
+    document.title = 'المواقيت — Quran recited';
+    window.scrollTo(0, 0);
 
     document.getElementById('adhan-toggle').addEventListener('click', function () {
       prayerCfg.adhan = !prayerCfg.adhan;
       savePrayerCfg();
       pushTimesToNative();
-      if (prayerCfg.adhan) toast('الأذان اتفعّل');
+      if (prayerCfg.adhan) {
+        if (native) toast('المنبه اتفعّل');
+        else if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(function () {});
+        toast('المنبه اتفعّل');
+      }
       renderPrayer();
     });
     document.getElementById('adhan-test').addEventListener('click', function () {
@@ -1038,14 +759,6 @@
       '<span class="pc-sub">' + arNum(TOTAL_PAGES) + ' صفحة على ترتيب مصحف المدينة</span>' +
       '<span class="go">افتح ←</span></a>';
 
-    html += prayerCard();
-
-    if (!mus.start || !mus.name) loadMus();
-    html += musCard();
-    if (remindNow(true)) {
-      html += '<p class="reminder">' + esc(REMIND) + '</p>';
-    }
-
 
     html += '<div class="search">';
     html += '<input id="q" type="search" inputmode="search" autocomplete="off" placeholder="ابحث باسم السورة أو رقمها" value="' + esc(state.query) + '" aria-label="ابحث باسم السورة أو رقمها">';
@@ -1081,7 +794,7 @@
 
     html += '<div id="list-wrap"></div>';
     html += '<p class="foot">النص: ' + esc(state.data.meta.text) + ' — ' + esc(state.data.meta.source) + '</p>';
-    html += '<p class="foot"><a class="about-link" href="#/about">عن التطبيق</a></p>';
+    html += '<p class="foot"><a class="about-link" href="#/about">عن التطبيق</a> · <span class="ver-chip">نسخة ' + VERSION + '</span></p>';
 
     app.innerHTML = html;
     document.getElementById('font-tools').hidden = true;
@@ -1097,8 +810,6 @@
     });
     renderList();
 
-    wireMus();
-    scheduleReminder();
   }
 
   function verseClass(n) {
@@ -1610,7 +1321,7 @@
     html += '<p class="about-ar-name">قرآن يُتلى</p>';
     html += '<p class="about-name">Quran recited</p>';
     html += '<p class="about-dedication">' + esc(DEDICATION_TEXT) + '</p>';
-    html += '<p>تطبيق لقراءة القرآن الكريم وسماعه وحفظه: مصحف عثماني، ترتيل آية بآية، تفسير ميسر، وضع حفظ، ختمة وورد يومي. يعمل أوفلاين بعد أول فتح، وبلا إعلانات.</p>';
+    html += '<p>تطبيق لقراءة القرآن الكريم وسماعه وحفظه: مصحف عثماني صفحة صفحة، ترتيل آية بآية بأكثر من قارئ، تفسير ميسر، وضع حفظ، ومواقيت الصلاة والمنبه. يعمل أوفلاين بعد أول فتح، وبلا إعلانات.</p>';
     html += '<p class="credit">تم إنشاء هذا التطبيق من خلال الطالب / عز الدين سمير</p>';
     html += '<h2>المصادر</h2>';
     html += '<ul class="about-list">';
@@ -1619,7 +1330,7 @@
     html += '<li>التلاوات: ملفات آية بآية من <a href="https://everyayah.com" rel="noopener">EveryAyah</a>.</li>';
     html += '</ul>';
     html += '<h2>النسخة</h2>';
-    html += '<p class="about-version">١٫٠</p>';
+    html += '<p class="about-version">نسخة ' + VERSION + '</p>';
     html += '</section>';
     app.innerHTML = html;
     document.getElementById('font-tools').hidden = true;
@@ -1784,7 +1495,6 @@
   setFont(fontPx());
   loadProgress();
   loadWird();
-  loadMus();
   loadPrayerCfg();
   startAdhanTimer();
   pushTimesToNative();
@@ -1831,7 +1541,6 @@
       } else {
         PAGES = null;
       }
-      loadPushConfig().then(function () { paintPushRow(); });
       loadProgress();
       route();
       setTimeout(function () { loadTafsir().catch(function () {}); }, 4000);

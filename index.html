@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Quran recited</title>
-<meta name="description" content="Quran recited — مصحف عثماني، سماع آية بآية بأكثر من قارئ، تفسير ميسر، حفظ وورد يومي. يعمل أوفلاين.">
+<meta name="description" content="Quran recited — مصحف عثماني، سماع آية بآية بأكثر من قارئ، تفسير ميسر، مواقيت الصلاة والمنبه. يعمل أوفلاين.">
 <meta name="theme-color" content="#0f3d2e">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="preload" href="fonts/amiri-quran.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=27">
+<link rel="stylesheet" href="styles.css?v=444">
 </head>
 <body>
 <header class="bar">
@@ -85,9 +85,10 @@
 </div>
 
 <nav class="tabs" id="tabs">
-  <a href="#/" data-tab="mushaf"><span class="ti">۞</span><span>المصحف</span></a>
-  <a href="#/listen" data-tab="listen"><span class="ti">♪</span><span>السماع</span></a>
-  <a href="#/tafsir" data-tab="tafsir"><span class="ti">▤</span><span>التفسير</span></a>
+  <a href="#/" data-tab="mushaf"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.6c-1.6-1.2-3.7-1.8-6-1.8v12.4c2.3 0 4.4.6 6 1.8 1.6-1.2 3.7-1.8 6-1.8V4.8c-2.3 0-4.4.6-6 1.8Z"/><path d="M12 6.6v12.4"/></svg><span>المصحف</span></a>
+  <a href="#/listen" data-tab="listen"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14.4v-2.2a8 8 0 0 1 16 0v2.2"/><rect x="2.4" y="13.2" width="4.2" height="6.6" rx="2.1"/><rect x="17.4" y="13.2" width="4.2" height="6.6" rx="2.1"/></svg><span>السماع</span></a>
+  <a href="#/tafsir" data-tab="tafsir"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h9.3L19 9.2v10.3H5z"/><path d="M14.1 4.6V9.2H19"/><path d="M8 12.6h7.4M8 16h5"/></svg><span>التفسير</span></a>
+  <a href="#/prayer" data-tab="prayer"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.4V12l3.2 2"/></svg><span>المواقيت</span></a>
 </nav>
 
 <div class="sheet" id="sheet" hidden>
@@ -98,6 +99,6 @@
   <p class="noscript">التطبيق محتاج تشغيل الجافاسكريبت في المتصفح.</p>
 </noscript>
 
-<script src="app.js?v=27"></script>
+<script src="app.js?v=444"></script>
 </body>
 </html>

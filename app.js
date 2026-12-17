@@ -8,7 +8,7 @@
   var TOTAL = 114;
   var TOTAL_AYAHS = 6236;
   var TOTAL_PAGES = 604;
-  var VERSION = '444';
+  var VERSION = '445';
   var AUDIO_BASE = 'https://everyayah.com/data/';
 
   var RECITERS = [
@@ -446,7 +446,18 @@
 
   /* ---------------- مواقيت الصلاة والأذان ---------------- */
 
-  var ADHAN_URL = 'https://www.islamcan.com/audio/adhan/azan1.mp3';
+  var ADHANS = [
+    { id: '1', name: 'مشاري راشد العفاسي', file: 'audio/adhan-1.mp3' },
+    { id: '2', name: 'عبد الباسط عبد الصمد', file: 'audio/adhan-2.mp3' },
+    { id: '3', name: 'الشيخ أشرف عفيفي · المسجد النبوي', file: 'audio/adhan-3.mp3' },
+    { id: '4', name: 'الشيخ أحمد نحاس · المسجد الحرام', file: 'audio/adhan-4.mp3' }
+  ];
+
+  function muezzin() {
+    var id = prayerCfg.muezzin || '1';
+    for (var i = 0; i < ADHANS.length; i++) if (ADHANS[i].id === id) return ADHANS[i];
+    return ADHANS[0];
+  }
   var PRAYERS = [
     { key: 'fajr', name: 'الفجر' },
     { key: 'sunrise', name: 'الشروق', skip: true },
@@ -455,7 +466,7 @@
     { key: 'maghrib', name: 'المغرب' },
     { key: 'isha', name: 'العشاء' }
   ];
-  var prayerCfg = { lat: null, lng: null, place: '', adhan: false, last: '' };
+  var prayerCfg = { lat: null, lng: null, place: '', adhan: false, last: '', muezzin: '1' };
 
   function loadPrayerCfg() {
     try {
@@ -463,6 +474,7 @@
       if (d && typeof d === 'object') prayerCfg = d;
     } catch (e) {}
     if (typeof prayerCfg.adhan !== 'boolean') prayerCfg.adhan = false;
+    if (!prayerCfg.muezzin) prayerCfg.muezzin = '1';
   }
   function savePrayerCfg() { store('quran.prayer', JSON.stringify(prayerCfg)); }
 
@@ -575,11 +587,43 @@
   var adhanAudio = null;
   function adhanEl() {
     if (!adhanAudio) {
-      adhanAudio = new Audio(ADHAN_URL);
+      adhanAudio = new Audio();
       adhanAudio.preload = 'none';
       window.__adhan = adhanAudio;
     }
+    var src = muezzin().file;
+    if (adhanAudio.getAttribute('data-src') !== src) {
+      adhanAudio.pause();
+      adhanAudio.setAttribute('data-src', src);
+      adhanAudio.src = src;
+    }
     return adhanAudio;
+  }
+
+  function previewAdhan(id, btn) {
+    var chosen = null;
+    for (var i = 0; i < ADHANS.length; i++) if (ADHANS[i].id === id) chosen = ADHANS[i];
+    if (!chosen) return;
+    var a = adhanEl();
+    if (a.getAttribute('data-src') !== chosen.file) {
+      a.pause();
+      a.setAttribute('data-src', chosen.file);
+      a.src = chosen.file;
+    }
+    if (window.__previewBtn && window.__previewBtn !== btn) window.__previewBtn.textContent = '▶';
+    if (!a.paused) {
+      a.pause();
+      if (btn) btn.textContent = '▶';
+      window.__previewBtn = null;
+      return;
+    }
+    try {
+      a.currentTime = 0;
+      a.play();
+      if (btn) btn.textContent = '❚❚';
+      window.__previewBtn = btn;
+      a.onended = function () { if (btn) btn.textContent = '▶'; window.__previewBtn = null; };
+    } catch (e) { toast('مش قادر أشغل الأذان دلوقتي'); }
   }
 
   function playAdhan(name) {
@@ -657,7 +701,7 @@
       list.push({ name: p.name, ms: new Date(now.getFullYear(), now.getMonth(), now.getDate(), x.h, x.m, 0, 0).getTime() });
     });
     if (t.fajr) list.push({ name: 'الفجر', ms: new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, t.fajr.h, t.fajr.m, 0, 0).getTime() });
-    try { window.AndroidBridge.setPrayerTimes(JSON.stringify({ times: list }), !!prayerCfg.adhan); } catch (e) {}
+    try { window.AndroidBridge.setPrayerTimes(JSON.stringify({ times: list, muezzin: muezzin().id }), !!prayerCfg.adhan); } catch (e) {}
   }
 
   function renderPrayer() {
@@ -689,12 +733,21 @@
 
     html += '<div class="card">';
     html += '<div class="k-head"><span class="k-title">المنبه</span><span class="k-count">' + (prayerCfg.adhan ? 'مفعّل' : 'مقفول') + '</span></div>';
-    html += '<p class="muted">' + (native
-      ? 'الأذان بيرن في ميعاد كل صلاة، والموبايل مقفول كمان.'
-      : 'الأذان بيسمع والتطبيق مفتوح. لو عايزه يرن والموبايل مقفول، نزّل نسخة الأندرويد.') + '</p>';
     html += '<button type="button" class="btn ' + (prayerCfg.adhan ? 'on' : 'primary') + '" id="adhan-toggle">' + (prayerCfg.adhan ? 'إيقاف المنبه' : 'تشغيل المنبه') + '</button>';
     html += '<button type="button" class="btn small ghost-btn" id="adhan-test">اسمع الأذان دلوقتي</button>';
     html += '</div>';
+
+    html += '<div class="card">';
+    html += '<div class="k-head"><span class="k-title">المؤذن</span><span class="k-count">' + esc(muezzin().name) + '</span></div>';
+    html += '<ul class="muezzins">';
+    ADHANS.forEach(function (m) {
+      var on = m.id === muezzin().id;
+      html += '<li class="muezzin' + (on ? ' on' : '') + '">';
+      html += '<button type="button" class="mz-pick" data-mz="' + m.id + '">' + esc(m.name) + (on ? '<span class="mz-check" aria-hidden="true">✓</span>' : '') + '</button>';
+      html += '<button type="button" class="mz-play" data-play="' + m.id + '" aria-label="اسمع ' + esc(m.name) + '">▶</button>';
+      html += '</li>';
+    });
+    html += '</ul></div>';
 
     html += '<div class="card">';
     html += '<div class="k-head"><span class="k-title">المكان</span><span class="k-count">' + esc(prayerCfg.place || 'القاهرة') + '</span></div>';
@@ -724,6 +777,25 @@
     document.getElementById('adhan-test').addEventListener('click', function () {
       playAdhan('الظهر');
     });
+    var mzList = document.querySelector('.muezzins');
+    if (mzList) {
+      mzList.addEventListener('click', function (e) {
+        var t = e.target;
+        while (t && t !== mzList && !(t.getAttribute && (t.getAttribute('data-mz') || t.getAttribute('data-play')))) t = t.parentNode;
+        if (!t || t === mzList) return;
+        var playId = t.getAttribute('data-play');
+        if (playId) { previewAdhan(playId, t); return; }
+        var pickId = t.getAttribute('data-mz');
+        if (pickId && pickId !== prayerCfg.muezzin) {
+          prayerCfg.muezzin = pickId;
+          savePrayerCfg();
+          pushTimesToNative();
+          var a = adhanEl();
+          a.pause();
+          renderPrayer();
+        }
+      });
+    }
     document.getElementById('prayer-locate').addEventListener('click', useMyLocation);
     startAdhanTimer();
     pushTimesToNative();

@@ -10,8 +10,8 @@ android {
         applicationId "com.ahmedsewsy.quran"
         minSdk 23
         targetSdk 34
-        versionCode 444
-        versionName "444"
+        versionCode 445
+        versionName "445"
     }
 
     buildTypes {

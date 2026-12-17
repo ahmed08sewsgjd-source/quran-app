@@ -18,15 +18,24 @@ public class PrayerScheduler {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         cancelAll(ctx);
+
+        String muezzin = "1";
+        JSONArray times = null;
+        try {
+            JSONObject root = new JSONObject(json);
+            muezzin = root.optString("muezzin", "1");
+            times = root.optJSONArray("times");
+        } catch (Exception ignored) {
+        }
+
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putString("times", json)
                 .putBoolean("adhan", adhan)
+                .putString("muezzin", muezzin)
                 .apply();
+        if (times == null) return;
         long now = System.currentTimeMillis();
         try {
-            JSONObject root = new JSONObject(json);
-            JSONArray times = root.optJSONArray("times");
-            if (times == null) return;
             for (int i = 0; i < times.length(); i++) {
                 JSONObject t = times.getJSONObject(i);
                 long ms = t.optLong("ms", 0L);
@@ -34,6 +43,7 @@ public class PrayerScheduler {
                 Intent in = new Intent(ctx, PrayerAlarm.class);
                 in.putExtra("name", t.optString("name", ""));
                 in.putExtra("adhan", adhan);
+                in.putExtra("muezzin", muezzin);
                 PendingIntent pi = PendingIntent.getBroadcast(
                         ctx, 100 + i, in,
                         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

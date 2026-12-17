@@ -1,4 +1,4 @@
-var CACHE = 'quran-shell-v444';
+var CACHE = 'quran-shell-v445';
 var SHELL = [
   './',
   './index.html',
@@ -44,7 +44,7 @@ self.addEventListener('fetch', function (event) {
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  var cacheFirst = /\/data\/(quran|pages|tafsir)\.json$/.test(url.pathname) || /\/icons\//.test(url.pathname) || /\/fonts\//.test(url.pathname);
+  var cacheFirst = /\/data\/(quran|pages|tafsir)\.json$/.test(url.pathname) || /\/icons\//.test(url.pathname) || /\/fonts\//.test(url.pathname) || /\/audio\//.test(url.pathname);
 
   if (cacheFirst) {
     event.respondWith(

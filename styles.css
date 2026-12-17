@@ -1216,3 +1216,42 @@ html[data-theme="dark"] .cube-orn { color: rgba(190, 226, 205, .55); }
   margin: 0 0 2px !important;
 }
 .about-name { letter-spacing: .12em; text-transform: uppercase; font-size: 12px !important; color: var(--ink-soft) !important; margin: 0 0 16px !important; }
+
+/* ---------- muezzin picker ---------- */
+
+.muezzins { list-style: none; margin: 8px 0 0; padding: 0; }
+.muezzin { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); }
+.muezzin:first-child { border-top: 0; }
+.mz-pick {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 2px;
+  font: inherit;
+  font-size: 14.5px;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  text-align: start;
+  cursor: pointer;
+}
+.muezzin.on .mz-pick { color: var(--green); font-weight: 600; }
+.mz-check { color: var(--gold); font-size: 15px; }
+.mz-play {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid var(--glass-line);
+  background: var(--glass-2);
+  color: var(--green);
+  font-size: 11px;
+  cursor: pointer;
+}
+.mz-play:active { transform: scale(.96); }

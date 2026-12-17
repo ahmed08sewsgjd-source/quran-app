@@ -22,6 +22,8 @@ public class PrayerAlarm extends BroadcastReceiver {
         String name = intent.getStringExtra("name");
         if (name == null) name = "";
         boolean adhan = intent.getBooleanExtra("adhan", false);
+        String muezzin = intent.getStringExtra("muezzin");
+        if (muezzin == null || muezzin.length() == 0) muezzin = "1";
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
 
@@ -31,12 +33,15 @@ public class PrayerAlarm extends BroadcastReceiver {
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                     .build();
 
-            Uri sound = Uri.parse("android.resource://" + ctx.getPackageName() + "/" + R.raw.adhan);
-            NotificationChannel a = new NotificationChannel(CHANNEL_ADHAN, "الأذان", NotificationManager.IMPORTANCE_HIGH);
+            // one channel per muezzin: a channel keeps the sound it was created with
+            String chan = CHANNEL_ADHAN + "_" + muezzin;
+            Uri sound = Uri.parse("android.resource://" + ctx.getPackageName() + "/" + adhanRes(muezzin));
+            NotificationChannel a = new NotificationChannel(chan, adhanTitle(muezzin), NotificationManager.IMPORTANCE_HIGH);
             a.setDescription("صوت الأذان عند دخول وقت الصلاة");
             a.setSound(sound, attrs);
             a.enableVibration(true);
             nm.createNotificationChannel(a);
+            if (!"1".equals(muezzin)) nm.deleteNotificationChannel(CHANNEL_ADHAN);
 
             NotificationChannel q = new NotificationChannel(CHANNEL_QUIET, "تنبيه الصلاة", NotificationManager.IMPORTANCE_HIGH);
             q.setDescription("تنبيه بدون صوت عند دخول وقت الصلاة");
@@ -51,7 +56,7 @@ public class PrayerAlarm extends BroadcastReceiver {
 
         Notification.Builder b;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            b = new Notification.Builder(ctx, adhan ? CHANNEL_ADHAN : CHANNEL_QUIET);
+            b = new Notification.Builder(ctx, adhan ? (CHANNEL_ADHAN + "_" + muezzin) : CHANNEL_QUIET);
         } else {
             b = new Notification.Builder(ctx);
         }
@@ -62,5 +67,24 @@ public class PrayerAlarm extends BroadcastReceiver {
                 .setContentIntent(pi);
 
         nm.notify(1001, b.build());
+    }
+
+    /** The bundled recording for each muezzin, matching audio/adhan-N.mp3 in the app. */
+    static int adhanRes(String muezzin) {
+        switch (muezzin) {
+            case "2": return R.raw.adhan_2;
+            case "3": return R.raw.adhan_3;
+            case "4": return R.raw.adhan_4;
+            default: return R.raw.adhan_1;
+        }
+    }
+
+    static String adhanTitle(String muezzin) {
+        switch (muezzin) {
+            case "2": return "الأذان · عبد الباسط عبد الصمد";
+            case "3": return "الأذان · الشيخ أشرف عفيفي";
+            case "4": return "الأذان · الشيخ أحمد نحاس";
+            default: return "الأذان · مشاري العفاسي";
+        }
     }
 }

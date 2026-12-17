@@ -50,6 +50,11 @@ public final class CommandParser {
         "اعمل ايه", "الاوامر", "الأوامر", "بتعمل ايه", "تقدر تساعدني", "تعرف تعمل ايه"
     };
 
+    private static final String[] GREETINGS = {
+        "هاي", "هاي يا عز", "هلا", "هلا يا عز", "اهلا", "اهلا يا عز", "مرحبا", "مرحبا يا عز",
+        "السلام عليكم", "السلام عليكم يا عز", "سلام", "صباح الخير", "مساء الخير", "هالو"
+    };
+
     private static final String[] NUMBER_WORDS = {
         "واحد", "واحده", "اتنين", "اثنين", "تلاته", "ثلاثه", "تلات", "اربعه", "اربع",
         "خمسه", "خمس", "سته", "ست", "سبعه", "سبع", "تمانيه", "ثمانيه", "تمان",
@@ -108,11 +113,27 @@ public final class CommandParser {
             return new Command(Command.Type.HELP, text);
         }
 
+        if (isGreeting(n)) return new Command(Command.Type.GREETING, text);
+
         if (n.split(" ").length <= 1) return new Command(Command.Type.UNKNOWN, text);
 
         Command q = new Command(Command.Type.QUESTION, text);
         q.question = text;
         return q;
+    }
+
+    /** A greeting on its own, with nothing asked after it. */
+    static boolean isGreeting(String normalized) {
+        if (WakeWord.contains(normalized) && WakeWord.strip(normalized).trim().isEmpty()) return true;
+        String stripped = WakeWord.strip(normalized).trim();
+        String body = stripped.isEmpty() ? normalized : stripped;
+        for (String g : GREETINGS) {
+            String ng = ArabicText.normalize(g);
+            String withoutWake = WakeWord.strip(ng).trim();
+            String target = withoutWake.isEmpty() ? ng : withoutWake;
+            if (body.equals(target)) return true;
+        }
+        return false;
     }
 
     // ---------------------------------------------------------------- surah

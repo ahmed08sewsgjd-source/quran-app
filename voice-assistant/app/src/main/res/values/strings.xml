@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Placeholder label, one string, easy to change once he picks a name. -->
-    <string name="app_name">المساعد الصوتي</string>
+    <string name="app_name">AI عز الدين</string>
 </resources>

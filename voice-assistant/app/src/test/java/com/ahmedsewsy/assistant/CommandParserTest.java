@@ -143,6 +143,20 @@ public class CommandParserTest {
     }
 
     @Test
+    public void aGreetingOnItsOwnAsksForOrders() {
+        assertEquals(Command.Type.GREETING, CommandParser.parse("هاي", now()).type);
+        assertEquals(Command.Type.GREETING, CommandParser.parse("السلام عليكم", now()).type);
+        assertEquals(Command.Type.GREETING, CommandParser.parse("هاي يا عز", now()).type);
+        assertEquals(Command.Type.GREETING, CommandParser.parse("يا عز", now()).type);
+        assertEquals(Command.Type.GREETING, CommandParser.parse("أهلاً", now()).type);
+    }
+
+    @Test
+    public void aGreetingWithAQuestionIsStillAQuestion() {
+        assertEquals(Command.Type.TIME, CommandParser.parse("هاي الساعة كام", now()).type);
+    }
+
+    @Test
     public void shrugsAtNoise() {
         assertEquals(Command.Type.UNKNOWN, CommandParser.parse("همم", now()).type);
     }

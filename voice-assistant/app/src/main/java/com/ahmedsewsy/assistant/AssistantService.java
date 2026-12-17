@@ -9,8 +9,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
-import android.media.AudioManager;
-import android.media.ToneGenerator;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -82,10 +80,11 @@ public class AssistantService extends Service implements RecognitionListener {
     private boolean pausedForSpeech;
     private boolean running;
     private int mode = MODE_WAKE;
-    private ToneGenerator tone;
     private PowerManager.WakeLock wakeLock;
     private Tts tts;
+    private Voice voice;
     private QuranPlayer player;
+    private boolean greeted;
     private AnswerEngine engine;
     private int lastSurah;
     private String lastReciterKey;
@@ -123,6 +122,7 @@ public class AssistantService extends Service implements RecognitionListener {
             }
         });
         tts.init();
+        voice = new Voice(this);
 
         player = new QuranPlayer(this, new QuranPlayer.Listener() {
             @Override
@@ -146,6 +146,7 @@ public class AssistantService extends Service implements RecognitionListener {
             @Override
             public void onError(String message) {
                 info(message);
+                sayLine("20_quran_error", "مش قادر أجيب الصوت، يمكن النت واقف", null);
             }
         });
 
@@ -184,8 +185,8 @@ public class AssistantService extends Service implements RecognitionListener {
         running = false;
         stopListening();
         if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
+        if (voice != null) voice.stop();
         if (tts != null) tts.shutdown();
-        if (tone != null) tone.release();
         instance = null;
         super.onDestroy();
     }
@@ -199,14 +200,20 @@ public class AssistantService extends Service implements RecognitionListener {
         if (!hasMicPermission()) {
             setStatus("محتاج إذن المايك");
             info("التطبيق مش هيقدر يسمع من غير إذن المايك");
+            sayLine("17_need_mic", "محتاج إذن المايك عشان أسمعك", null);
             return;
         }
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             setStatus("مفيش محرك تعرف صوتي على الجهاز");
             info("ثبّت تطبيق Google أو محرك تعرف صوتي عربي");
+            sayLine("18_no_recognizer", "مفيش محرك تعرّف صوتي عربي على الموبايل", null);
             return;
         }
         startListening();
+        if (!greeted) {
+            greeted = true;
+            sayLine("01_greeting", "أهلاً يا عز الدين، أنا سامعك", null);
+        }
     }
 
     private void stopEverything() {
@@ -214,6 +221,7 @@ public class AssistantService extends Service implements RecognitionListener {
         mode = MODE_WAKE;
         stopListening();
         if (tts != null) tts.stop();
+        if (voice != null) voice.stop();
         if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
         setStatus("واقف");
         info("الاستماع وقف");
@@ -357,25 +365,35 @@ public class AssistantService extends Service implements RecognitionListener {
     private void handleText(String text, boolean isFinal) {
         if (text == null || text.trim().isEmpty()) return;
         if (!isFinal) {
-            if (mode == MODE_WAKE && WakeWord.contains(text)) enterCommandMode();
+            if (mode == MODE_WAKE && WakeWord.contains(text)) {
+                mode = MODE_COMMAND;
+                acknowledge(null);
+            }
             return;
         }
         onHeard(text);
         if (mode == MODE_WAKE) {
             if (WakeWord.contains(text)) {
-                String rest = WakeWord.strip(text);
-                enterCommandMode();
-                if (rest != null && rest.length() >= 3) {
-                    main.removeCallbacks(commandWindow);
-                    mode = MODE_WAKE;
-                    final Command c = CommandParser.parse(rest, System.currentTimeMillis());
-                    main.postDelayed(new Runnable() {
-                        @Override
-                        public void run() {
-                            execute(c);
+                final String rest = WakeWord.strip(text);
+                mode = MODE_COMMAND;
+                acknowledge(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (rest != null && rest.length() >= 3) {
+                            main.removeCallbacks(commandWindow);
+                            mode = MODE_WAKE;
+                            final Command c = CommandParser.parse(rest, System.currentTimeMillis());
+                            main.postDelayed(new Runnable() {
+                                @Override
+                                public void run() {
+                                    execute(c);
+                                }
+                            }, 150);
+                        } else {
+                            sayLine("03_prompt", "أوامرك", null);
                         }
-                    }, 200);
-                }
+                    }
+                });
                 return;
             }
             if (player.isActive()) {
@@ -395,13 +413,26 @@ public class AssistantService extends Service implements RecognitionListener {
         }, 150);
     }
 
-    private void enterCommandMode() {
-        beep();
+    /** The instant acknowledgement when he calls my name, before anything is worked out. */
+    private void acknowledge(final Runnable then) {
         setStatus("سامعك");
-        mode = MODE_COMMAND;
+        pausedForSpeech = true;
+        stopListening();
         main.removeCallbacks(commandWindow);
-        main.postDelayed(commandWindow, COMMAND_WINDOW_MS);
-        restartSoon(120);
+        final Runnable next = new Runnable() {
+            @Override
+            public void run() {
+                pausedForSpeech = false;
+                mode = MODE_COMMAND;
+                main.removeCallbacks(commandWindow);
+                main.postDelayed(commandWindow, COMMAND_WINDOW_MS);
+                if (then != null) then.run();
+                restartSoon(80);
+            }
+        };
+        if (!voice.play("02_ack", next)) {
+            tts.speak("سامعك", next);
+        }
     }
 
     /** A command that did not come from the microphone. */
@@ -432,7 +463,7 @@ public class AssistantService extends Service implements RecognitionListener {
                 break;
             case STOP:
                 player.stop();
-                say("قفلت القرآن.", null);
+                sayLine("08_quran_stopped", "قفلت القرآن", null);
                 break;
             case TIME:
                 say(TimeAnswer.time(System.currentTimeMillis()), null);
@@ -446,11 +477,14 @@ public class AssistantService extends Service implements RecognitionListener {
             case QUESTION:
                 doQuestion(c.question == null ? c.raw : c.question);
                 break;
+            case GREETING:
+                sayLine("03_prompt", "أوامرك", null);
+                break;
             case HELP:
-                say(HELP_TEXT, null);
+                sayLine("14_help", HELP_TEXT, null);
                 break;
             default:
-                say("مش سامعك كويس. قول تاني.", null);
+                sayLine("15_not_understood", "مش سامعك كويس. قول تاني", null);
         }
     }
 
@@ -463,35 +497,42 @@ public class AssistantService extends Service implements RecognitionListener {
         lastSurah = surah;
         final String reciterKey = r.key;
         final int surahNumber = surah;
-        say("هشغّل سورة " + Surahs.nameOf(surah) + " بصوت " + r.name, new Runnable() {
-            @Override
-            public void run() {
-                player.play(reciterKey, surahNumber);
-            }
-        });
+        if (c.surahNumber > 0) {
+            setReply("هشغّل سورة " + Surahs.nameOf(surah) + " بصوت " + r.name);
+            player.play(reciterKey, surahNumber);
+        } else {
+            sayLine("05_quran_start", "هشغّل القرآن", new Runnable() {
+                @Override
+                public void run() {
+                    player.play(reciterKey, surahNumber);
+                }
+            });
+        }
     }
 
     private void doPause() {
-        if (player.pause()) say("وقفت. قول كمّل لما تحب تكمل.", null);
-        else say("مفيش حاجة شغالة دلوقتي.", null);
+        if (player.pause()) sayLine("06_quran_paused", "وقفت. قول كمّل لما تحب تكمل", null);
+        else sayLine("09_nothing_playing", "مفيش حاجة شغالة دلوقتي", null);
     }
 
     private void doResume() {
-        if (player.resume()) say("كمّلت.", null);
-        else if (player.isActive()) say("شغال أصلاً.", null);
-        else say("مفيش حاجة موقوفة. قول: شغّل قرآن.", null);
+        if (player.resume()) sayLine("07_quran_resumed", "كمّلت", null);
+        else if (player.isActive()) sayLine("07_quran_resumed", "شغال أصلاً", null);
+        else sayLine("10_nothing_paused", "مفيش حاجة موقوفة. قول شغّل قرآن", null);
     }
 
     private void doReminder(Command c) {
         long now = System.currentTimeMillis();
         if (c.reminderAtMillis <= now) {
-            say("مش فاهم الميعاد. قول مثلاً: فكرني بعد عشر دقايق أشرب مية.", null);
+            sayLine("12_reminder_unknown",
+                    "مش فاهم الميعاد. قول مثلاً: فكرني بعد عشر دقايق أشرب مية", null);
             return;
         }
         Reminder r = ReminderStore.add(this, c.reminderAtMillis, c.reminderText);
         ReminderScheduler.schedule(this, r);
         info("تذكير متسجل: " + r.text);
-        say("تمام. " + TimeAnswer.reminderAt(r.at, now) + ": " + r.text, null);
+        sayLineThen("11_reminder_set", "تمام، هفكرك",
+                TimeAnswer.reminderAt(r.at, now) + ": " + r.text, null);
     }
 
     private void doQuestion(String question) {
@@ -504,7 +545,50 @@ public class AssistantService extends Service implements RecognitionListener {
             @Override
             public void onUnavailable(String reason) {
                 Log.i(TAG, "no answer available: " + reason);
-                say(NotConfiguredAnswerEngine.SPOKEN, null);
+                sayLine("04_no_answer", NotConfiguredAnswerEngine.SPOKEN, null);
+            }
+        });
+    }
+
+    /** A fixed sentence: his recording when it is bundled, the phone's voice when it is not. */
+    private void sayLine(final String key, final String fallback, final Runnable after) {
+        setReply(fallback);
+        pausedForSpeech = true;
+        stopListening();
+        final Runnable next = new Runnable() {
+            @Override
+            public void run() {
+                pausedForSpeech = false;
+                if (after != null) after.run();
+                restartSoon(300);
+            }
+        };
+        if (!voice.play(key, next)) {
+            tts.speak(fallback, next);
+        }
+    }
+
+    /** A fixed sentence followed by something only the phone can say, like a time. */
+    private void sayLineThen(final String key, final String fallback, final String dynamic,
+                             final Runnable after) {
+        sayLine(key, fallback, new Runnable() {
+            @Override
+            public void run() {
+                if (dynamic == null || dynamic.isEmpty()) {
+                    if (after != null) after.run();
+                    return;
+                }
+                pausedForSpeech = true;
+                stopListening();
+                setReply(dynamic);
+                tts.speak(dynamic, new Runnable() {
+                    @Override
+                    public void run() {
+                        pausedForSpeech = false;
+                        if (after != null) after.run();
+                        restartSoon(300);
+                    }
+                });
             }
         });
     }
@@ -522,14 +606,6 @@ public class AssistantService extends Service implements RecognitionListener {
                 restartSoon(300);
             }
         });
-    }
-
-    private void beep() {
-        try {
-            if (tone == null) tone = new ToneGenerator(AudioManager.STREAM_MUSIC, 55);
-            tone.startTone(ToneGenerator.TONE_PROP_BEEP, 120);
-        } catch (Exception ignored) {
-        }
     }
 
     // ------------------------------------------------------------ talking to the screen

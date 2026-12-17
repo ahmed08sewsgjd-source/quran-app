@@ -4,7 +4,7 @@ package com.ahmedsewsy.assistant;
 public final class Command {
 
     public enum Type {
-        PLAY_QURAN, PAUSE, RESUME, STOP, TIME, DATE, REMINDER, QUESTION, HELP, UNKNOWN
+        PLAY_QURAN, PAUSE, RESUME, STOP, TIME, DATE, REMINDER, QUESTION, HELP, GREETING, UNKNOWN
     }
 
     public final Type type;

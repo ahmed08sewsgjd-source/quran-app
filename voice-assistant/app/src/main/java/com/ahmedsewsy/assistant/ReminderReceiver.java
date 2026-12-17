@@ -73,28 +73,37 @@ public class ReminderReceiver extends BroadcastReceiver {
     }
 
     private void speak(final Context context, final String text) {
-        final Tts tts = new Tts(context, new Tts.Listener() {
-            @Override
-            public void onReady(boolean arabicAvailable) {
-            }
-        });
         final Handler main = new Handler(Looper.getMainLooper());
-        tts.init();
-        main.postDelayed(new Runnable() {
+        final Voice voice = new Voice(context);
+        Runnable readText = new Runnable() {
             @Override
             public void run() {
-                tts.speak("فاكرك: " + text, new Runnable() {
+                final Tts tts = new Tts(context, new Tts.Listener() {
                     @Override
-                    public void run() {
-                        main.postDelayed(new Runnable() {
-                            @Override
-                            public void run() {
-                                tts.shutdown();
-                            }
-                        }, 1500);
+                    public void onReady(boolean arabicAvailable) {
                     }
                 });
+                tts.init();
+                main.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        tts.speak(text, new Runnable() {
+                            @Override
+                            public void run() {
+                                main.postDelayed(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        tts.shutdown();
+                                    }
+                                }, 1500);
+                            }
+                        });
+                    }
+                }, 1200);
             }
-        }, 1200);
+        };
+        if (!voice.play("13_reminder_fire", readText)) {
+            readText.run();
+        }
     }
 }

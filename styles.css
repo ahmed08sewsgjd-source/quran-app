@@ -345,12 +345,12 @@ body.has-player .app { padding-bottom: 150px; }
   padding: 8px max(12px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-bottom));
 }
 
-.player-main { display: flex; align-items: center; gap: 8px; max-width: 760px; margin: 0 auto; }
+.player-main { display: flex; align-items: center; gap: 6px; max-width: 760px; margin: 0 auto; }
 
 .pbtn {
   font: inherit;
   font-size: 15px;
-  width: 44px; height: 44px;
+  width: 40px; height: 40px;
   flex: 0 0 auto;
   display: grid; place-items: center;
   border-radius: 50%;
@@ -363,7 +363,7 @@ body.has-player .app { padding-bottom: 150px; }
 .pbtn:active { transform: scale(.96); }
 
 .pinfo { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
-.p-ayah { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.p-ayah { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .p-surah { font-size: 12px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .player-opts {

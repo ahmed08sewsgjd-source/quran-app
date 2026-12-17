@@ -73,6 +73,67 @@
     return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
   }
 
+
+  /* ---------------- theme ---------------- */
+
+  function applyTheme(t) {
+    if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    else if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+    else document.documentElement.removeAttribute('data-theme');
+    store('quran.theme', t);
+    var b = document.getElementById('theme');
+    if (b) {
+      var dark = t === 'dark' || (t === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      b.textContent = dark ? '☀' : '☾';
+      b.setAttribute('aria-pressed', dark ? 'true' : 'false');
+    }
+  }
+
+  /* ---------------- bookmarks ---------------- */
+
+  function loadMarks() {
+    try { var raw = JSON.parse(store('quran.marks') || '[]'); return Array.isArray(raw) ? raw : []; }
+    catch (e) { return []; }
+  }
+
+  function saveMarks(m) { store('quran.marks', JSON.stringify(m)); }
+
+  function isMarked(s, a) {
+    return loadMarks().some(function (x) { return x.s === s && x.a === a; });
+  }
+
+  function toggleMark(s, a) {
+    var m = loadMarks();
+    var idx = -1;
+    for (var i = 0; i < m.length; i++) if (m[i].s === s && m[i].a === a) { idx = i; break; }
+    if (idx >= 0) { m.splice(idx, 1); saveMarks(m); return false; }
+    m.unshift({ s: s, a: a });
+    saveMarks(m.slice(0, 100));
+    return true;
+  }
+
+  /* ---------------- dedication ---------------- */
+
+  var DEDICATION_NAMES = [];
+  function dedicationText() {
+    if (DEDICATION_NAMES.length) return 'صدقة جارية على روح ' + DEDICATION_NAMES.join(' و') + '.';
+    return 'صدقة جارية على أرواح موتانا وموتى المسلمين.';
+  }
+
+  /* ---------------- juz index ---------------- */
+
+  function juzStarts() {
+    var out = [], seen = {};
+    for (var i = 0; i < state.data.surahs.length; i++) {
+      var s = state.data.surahs[i];
+      for (var j = 0; j < s.verses.length; j++) {
+        var jz = s.juz[j];
+        if (!seen[jz]) { seen[jz] = true; out.push({ juz: jz, s: s.n, a: j + 1 }); }
+      }
+    }
+    return out;
+  }
+
   /* ---------------- daily wird ---------------- */
 
   function loadWird() {
@@ -405,6 +466,12 @@
     html += '<span class="icon" aria-hidden="true">⌕</span>';
     html += '</div>';
 
+    html += '<div class="juz-strip" aria-label="فهرس الأجزاء">';
+    juzStarts().forEach(function (j) {
+      html += '<a class="juz-chip" href="#/' + j.s + '/' + j.a + '" title="الجزء ' + arNum(j.juz) + '">' + arNum(j.juz) + '</a>';
+    });
+    html += '</div>';
+
     if (last >= 1 && last <= TOTAL) {
       var ls = surahs[last - 1];
       var where = (lastAyah >= 1 && lastAyah <= ls.verses.length) ? ' · الآية ' + arNum(lastAyah) : '';
@@ -414,11 +481,24 @@
       html += '</a>';
     }
 
+    var marks = loadMarks();
+    if (marks.length) {
+      html += '<section class="marks"><div class="k-head"><span class="k-title">العلامات</span><span class="k-count">' + arNum(marks.length) + '</span></div><ul class="list">';
+      marks.slice(0, 8).forEach(function (m) {
+        var sm = surahs[m.s - 1];
+        if (!sm) return;
+        var snip = sm.verses[m.a - 1] || '';
+        html += '<li><a class="row" href="#/' + m.s + '/' + m.a + '"><span class="num">' + arNum(m.s) + '</span><span class="row-main"><span class="row-name">' + esc(sm.name) + ' · الآية ' + arNum(m.a) + '</span><br><span class="row-meta">' + esc(snip.slice(0, 46)) + '</span></span><span class="chev">›</span></a></li>';
+      });
+      html += '</ul></section>';
+    }
+
     html += '<div id="list-wrap"></div>';
+    html += '<p class="dedication">' + esc(dedicationText()) + '</p>';
     html += '<p class="foot">النص: ' + esc(state.data.meta.text) + ' — ' + esc(state.data.meta.source) + '</p>';
 
     app.innerHTML = html;
-    tools.hidden = true;
+    document.getElementById('font-tools').hidden = true;
     playerEl.hidden = true;
     document.body.classList.remove('has-player');
     document.title = 'القرآن الكريم';
@@ -503,7 +583,7 @@
     html += '<p class="foot">' + esc(state.data.meta.text) + ' — ' + esc(state.data.meta.source) + '</p>';
 
     app.innerHTML = html;
-    tools.hidden = false;
+    document.getElementById('font-tools').hidden = false;
     document.title = 'سورة ' + s.name + ' — القرآن الكريم';
 
     document.getElementById('listen').addEventListener('click', function () {
@@ -518,6 +598,7 @@
 
     var verses = app.querySelectorAll('.verse');
     for (var i = 0; i < verses.length; i++) verses[i].addEventListener('click', onVerseClick);
+    bindVerseGestures(s);
 
     updateBar();
     startObserver(s);
@@ -552,7 +633,83 @@
     for (var i = 0; i < verses.length; i++) observer.observe(verses[i]);
   }
 
+  var pressTimer = null;
+  var longPressed = false;
+
+  function bindVerseGestures(s) {
+    var verses = app.querySelectorAll('.verse');
+    for (var i = 0; i < verses.length; i++) {
+      (function (el) {
+        el.addEventListener('pointerdown', function () {
+          longPressed = false;
+          clearTimeout(pressTimer);
+          pressTimer = setTimeout(function () {
+            longPressed = true;
+            openSheet(s.n, parseInt(el.getAttribute('data-ayah'), 10));
+          }, 550);
+        });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) {
+          el.addEventListener(ev, function () { clearTimeout(pressTimer); });
+        });
+      })(verses[i]);
+    }
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('اتنسخت'); }).catch(function () { toast('مش قادر أنسخ'); });
+    } else {
+      toast('النسخ مش متاح في المتصفح ده');
+    }
+  }
+
+  function shareText(text) {
+    if (navigator.share) {
+      navigator.share({ text: text }).catch(function () {});
+    } else {
+      copyText(text);
+    }
+  }
+
+  function closeSheet() {
+    var sheet = document.getElementById('sheet');
+    if (sheet) sheet.hidden = true;
+  }
+
+  function openSheet(s, a) {
+    var surah = state.data.surahs[s - 1];
+    if (!surah) return;
+    var text = surah.verses[a - 1] || '';
+    var marked = isMarked(s, a);
+    var sheet = document.getElementById('sheet');
+    var inner = document.getElementById('sheet-inner');
+    inner.innerHTML =
+      '<div class="sheet-head">' + esc(surah.name) + ' · الآية ' + arNum(a) + '</div>' +
+      '<button type="button" class="sheet-btn" data-act="mark">' + (marked ? 'إزالة العلامة' : 'حفظ علامة') + '</button>' +
+      '<button type="button" class="sheet-btn" data-act="copy">نسخ الآية</button>' +
+      '<button type="button" class="sheet-btn" data-act="share">مشاركة</button>' +
+      '<button type="button" class="sheet-btn ghost" data-act="close">إلغاء</button>';
+    sheet.hidden = false;
+    var btns = inner.querySelectorAll('.sheet-btn');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].addEventListener('click', function () {
+        var act = this.getAttribute('data-act');
+        if (act === 'mark') {
+          var on = toggleMark(s, a);
+          toast(on ? 'اتحفظت العلامة' : 'اتشالت العلامة');
+        } else if (act === 'copy') {
+          copyText(text + ' — سورة ' + surah.name + '، الآية ' + a);
+        } else if (act === 'share') {
+          shareText(text + ' — سورة ' + surah.name + '، الآية ' + a);
+        }
+        closeSheet();
+      });
+    }
+    sheet.onclick = function (e) { if (e.target === sheet) closeSheet(); };
+  }
+
   function onVerseClick(e) {
+    if (longPressed) { longPressed = false; return; }
     var el = e.currentTarget;
     var n = parseInt(el.getAttribute('data-ayah'), 10);
     if (state.memo && el.classList.contains('memo-hidden')) {
@@ -705,7 +862,14 @@
     store('quran.font', String(px));
   }
 
+  document.getElementById('theme').addEventListener('click', function () {
+    var cur = store('quran.theme') || 'auto';
+    var dark = cur === 'dark' || (cur === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    applyTheme(dark ? 'light' : 'dark');
+  });
+
   window.addEventListener('hashchange', route);
+  applyTheme(store('quran.theme') || 'auto');
   setFont(fontPx());
   loadProgress();
   loadWird();

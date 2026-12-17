@@ -16,7 +16,23 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
+    --paper: #0b1310;
+    --paper-2: #111c16;
+    --ink: #eef1e6;
+    --ink-soft: #a3b0a4;
+    --line: #223028;
+    --green: #a9d3b8;
+    --green-2: #8dc0a2;
+    --green-soft: #16241c;
+    --gold: #d8b273;
+    --gold-soft: #241f16;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 10px 30px rgba(0, 0, 0, .4);
+  }
+}
+}
+
+html[data-theme="dark"] {
     --paper: #0b1310;
     --paper-2: #111c16;
     --ink: #eef1e6;
@@ -411,3 +427,79 @@ body.has-player .app { padding-bottom: 150px; }
   z-index: 30;
 }
 .toast.show { opacity: .96; transform: translateY(0); }
+
+.tools span { display: flex; gap: 8px; }
+
+.juz-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 0 12px;
+  scrollbar-width: none;
+}
+.juz-strip::-webkit-scrollbar { display: none; }
+.juz-chip {
+  flex: 0 0 auto;
+  min-width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--paper-2);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.juz-chip:active { background: var(--green-soft); }
+
+.marks { margin: 0 0 18px; }
+.marks .k-head { margin-bottom: 8px; }
+
+.dedication {
+  margin: 26px 0 6px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--gold);
+}
+
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(10, 20, 15, .45);
+  display: flex;
+  align-items: flex-end;
+}
+.sheet-inner {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  background: var(--paper-2);
+  border-radius: 20px 20px 0 0;
+  padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, .25);
+}
+.sheet-head {
+  font-size: 13px;
+  color: var(--ink-soft);
+  text-align: center;
+  padding: 4px 0 12px;
+}
+.sheet-btn {
+  display: block;
+  width: 100%;
+  font: inherit;
+  font-size: 15px;
+  text-align: center;
+  padding: 14px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  min-height: 48px;
+}
+.sheet-btn.ghost { background: transparent; color: var(--ink-soft); }
+.sheet-btn:active { transform: scale(.99); }

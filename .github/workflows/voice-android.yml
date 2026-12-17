@@ -1,0 +1,144 @@
+name: Build Voice Assistant APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'voice-assistant/**'
+      - '.github/workflows/voice-android.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+
+      - name: Unit tests (what he says becomes the right command)
+        working-directory: voice-assistant
+        run: gradle testDebugUnitTest --no-daemon --stacktrace
+
+      - name: Build APK
+        id: build
+        working-directory: voice-assistant
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -e
+          signed=0
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/assistant-release.jks"
+            export VOICE_KEYSTORE="$RUNNER_TEMP/assistant-release.jks"
+            export VOICE_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD"
+            export VOICE_KEY_ALIAS="$KEY_ALIAS"
+            export VOICE_KEY_PASSWORD="$KEY_PASSWORD"
+            if gradle assembleRelease --no-daemon --stacktrace; then
+              echo "apk=app/build/outputs/apk/release/app-release.apk" >> "$GITHUB_OUTPUT"
+              echo "name=voice-assistant-release.apk" >> "$GITHUB_OUTPUT"
+              echo "signed=release" >> "$GITHUB_OUTPUT"
+              signed=1
+            fi
+          fi
+          if [ "$signed" = "0" ]; then
+            gradle assembleDebug --no-daemon --stacktrace
+            echo "apk=app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_OUTPUT"
+            echo "name=voice-assistant-debug.apk" >> "$GITHUB_OUTPUT"
+            echo "signed=debug" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Keep the APK for the rest of the job
+        run: |
+          set -e
+          mkdir -p out
+          cp "voice-assistant/${{ steps.build.outputs.apk }}" "out/${{ steps.build.outputs.name }}"
+          ls -l out
+
+      - name: Create the release with the APK
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          TAG="voice-0.1.${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" \
+            --title "المساعد الصوتي - نسخة 0.1 (${GITHUB_RUN_NUMBER})" \
+            --notes-file voice-assistant/RELEASE_NOTES.md \
+            "out/${{ steps.build.outputs.name }}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          gh release view "$TAG" --json url -q .url
+
+      - name: Run it on a phone-sized emulator and take screenshots
+        id: emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
+          script: |
+            set -x
+            mkdir -p shots
+            PKG=com.ahmedsewsy.assistant
+            adb install -r "out/${{ steps.build.outputs.name }}"
+            adb shell pm grant $PKG android.permission.RECORD_AUDIO || true
+            adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
+            adb shell am start -n $PKG/.MainActivity
+            sleep 8
+            adb exec-out screencap -p > shots/01-launched.png
+            say() { adb shell am start -n $PKG/.MainActivity -e cmdAsset "$1"; sleep "$2"; adb exec-out screencap -p > "shots/$3"; }
+            say test-time.txt 5 02-time.png
+            say test-date.txt 5 03-date.png
+            say test-quran.txt 14 04-quran.png
+            say test-pause.txt 6 05-paused.png
+            say test-resume.txt 8 06-resumed.png
+            say test-reminder.txt 5 07-reminder-set.png
+            sleep 70
+            adb exec-out screencap -p > shots/08-reminder-fired.png
+            say test-question.txt 6 09-question.png
+            say test-help.txt 6 10-help.png
+            adb shell dumpsys notification --noredact > notifications.txt || true
+            adb logcat -d -s AssistantService:* QuranPlayer:* Tts:* AnswerEngines:* ReminderReceiver:* > logcat.txt || true
+            adb shell dumpsys activity services $PKG > service-state.txt || true
+            ls -l shots
+
+      - name: Upload the screenshots and logs to the release
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          ls -l shots || true
+          gh release upload "${{ steps.release.outputs.tag }}" shots/*.png --clobber || true
+          gh release upload "${{ steps.release.outputs.tag }}" logcat.txt notifications.txt service-state.txt --clobber || true
+
+      - name: Upload artifacts too
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: voice-assistant-build
+          path: |
+            out/*.apk
+            shots/*.png
+            logcat.txt
+            notifications.txt
+            service-state.txt
+          if-no-files-found: warn

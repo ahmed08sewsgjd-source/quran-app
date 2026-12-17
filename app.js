@@ -506,7 +506,7 @@
     return Math.floor((b - a) / 86400000) + 1;
   }
   function musBehind() {
-    var n = musDayNo() - musDone();
+    var n = musDayNo() - 1 - musDone();
     return n > 0 ? n : 0;
   }
   function musFinished() { return musDone() >= musDays(); }
@@ -532,10 +532,11 @@
       h += '<p class="muted">اكتب اسمك، وحدد كم آية تقدر تقرا كل يوم، والتطبيق يذكّرك كل يوم لحد ما تختم.</p>';
       h += '<label class="field">اسمك<input id="mus-name" type="text" maxlength="40" placeholder="اكتب اسمك" value="' + esc(mus.name || '') + '"></label>';
       h += '<label class="field">آيات في اليوم<select id="mus-perday">';
-      [5, 10, 15, 20, 30, 50, 100].forEach(function (v) {
+      [10, 20, 50, 100, 150, 200, 300].forEach(function (v) {
         h += '<option value="' + v + '"' + (v === mus.perDay ? ' selected' : '') + '>' + arNum(v) + '</option>';
       });
       h += '</select></label>';
+      h += '<p class="muted mus-hint" id="mus-hint">يعني تختم في ' + arNum(Math.ceil(TOTAL_AYAHS / mus.perDay)) + ' يوم.</p>';
       h += '<button type="button" class="btn primary" id="mus-start">ابدأ المسابقة</button>';
       h += '</section>';
       return h;
@@ -556,6 +557,19 @@
     h += '<button type="button" class="btn small ghost-btn" id="mus-reset">ابدأ من جديد</button>';
     h += '</section>';
     return h;
+  }
+
+  var remindTimer = null;
+  function scheduleReminder() {
+    clearTimeout(remindTimer);
+    if (!mus.start || !mus.name || musFinished() || musToday()) return;
+    var now = new Date();
+    var target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 20, 0, 0, 0);
+    if (target <= now) target = new Date(now.getTime() + 60 * 60 * 1000);
+    remindTimer = setTimeout(function () {
+      if (remindNow(false)) toast(REMIND);
+      scheduleReminder();
+    }, target - now);
   }
 
   function wireMus() {
@@ -592,6 +606,13 @@
         saveMus();
         toast(musFinished() ? 'تمت الختمة، ربنا يتقبل' : 'اتحسب النهاردة ✓');
         renderHome();
+      });
+    }
+    var perSel = document.getElementById('mus-perday');
+    if (perSel) {
+      perSel.addEventListener('change', function () {
+        var hint = document.getElementById('mus-hint');
+        if (hint) hint.textContent = 'يعني تختم في ' + arNum(Math.ceil(TOTAL_AYAHS / (parseInt(perSel.value, 10) || 20))) + ' يوم.';
       });
     }
     var reset = document.getElementById('mus-reset');
@@ -679,6 +700,7 @@
     renderList();
 
     wireMus();
+    scheduleReminder();
   }
 
   function verseClass(n) {

@@ -503,3 +503,21 @@ body.has-player .app { padding-bottom: 150px; }
 }
 .sheet-btn.ghost { background: transparent; color: var(--ink-soft); }
 .sheet-btn:active { transform: scale(.99); }
+
+.about { padding-top: 6px; }
+.about h1 { font-size: 26px; margin: 0 0 14px; }
+.about h2 { font-size: 17px; margin: 26px 0 8px; }
+.about p { font-size: 15px; color: var(--ink); line-height: 1.9; margin: 0 0 12px; }
+.about-dedication {
+  font-family: "Amiri Quran", "Traditional Arabic", serif;
+  font-size: 21px;
+  line-height: 2;
+  color: var(--gold);
+  border-inline-start: 3px solid var(--gold);
+  padding: 6px 14px;
+  margin: 0 0 20px !important;
+}
+.about-list { padding-inline-start: 20px; margin: 0 0 12px; }
+.about-list li { font-size: 14.5px; color: var(--ink-soft); line-height: 1.9; }
+.about-list a, .about-link { color: var(--green); text-decoration: underline; }
+.about-version { color: var(--ink-soft); font-size: 13px; }

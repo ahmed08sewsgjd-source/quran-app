@@ -114,11 +114,9 @@
 
   /* ---------------- dedication ---------------- */
 
-  var DEDICATION_NAMES = [];
-  function dedicationText() {
-    if (DEDICATION_NAMES.length) return 'صدقة جارية على روح ' + DEDICATION_NAMES.join(' و') + '.';
-    return 'صدقة جارية على أرواح موتانا وموتى المسلمين.';
-  }
+  var DEDICATION_TEXT = 'صدقة جارية على روح جدي وجدتي، رحم الله أموات المسلمين جميعًا.';
+
+  function dedicationText() { return DEDICATION_TEXT; }
 
   /* ---------------- juz index ---------------- */
 
@@ -496,6 +494,7 @@
     html += '<div id="list-wrap"></div>';
     html += '<p class="dedication">' + esc(dedicationText()) + '</p>';
     html += '<p class="foot">النص: ' + esc(state.data.meta.text) + ' — ' + esc(state.data.meta.source) + '</p>';
+    html += '<p class="foot"><a class="about-link" href="#/about">عن التطبيق</a></p>';
 
     app.innerHTML = html;
     document.getElementById('font-tools').hidden = true;
@@ -746,9 +745,37 @@
     el.textContent = 'أظهرت ' + arNum(c) + ' من ' + arNum(s.verses.length);
   }
 
+  function renderAbout() {
+    var html = '';
+    html += '<nav class="crumbs"><a href="#/">← الفهرس</a></nav>';
+    html += '<section class="about">';
+    html += '<h1>عن التطبيق</h1>';
+    html += '<p class="about-dedication">' + esc(DEDICATION_TEXT) + '</p>';
+    html += '<p>تطبيق لقراءة القرآن الكريم وسماعه وحفظه: مصحف عثماني، ترتيل آية بآية، وضع حفظ، ختمة وورد يومي. يعمل أوفلاين بعد أول فتح، وبلا إعلانات.</p>';
+    html += '<h2>المصادر</h2>';
+    html += '<ul class="about-list">';
+    html += '<li>نص القرآن: المصحف العثماني برواية حفص عن عاصم من <a href="https://tanzil.net" rel="noopener">مشروع تنزيل</a>، كما هو دون تعديل.</li>';
+    html += '<li>قُورن النص كاملًا (٦٢٣٦ آية) بنص quran.com بعد تجريد التشكيل: صفر اختلافات. وترقيم الأجزاء من alquran.cloud.</li>';
+    html += '<li>التلاوات: ملفات آية بآية من <a href="https://everyayah.com" rel="noopener">EveryAyah</a>.</li>';
+    html += '</ul>';
+    html += '<h2>النسخة</h2>';
+    html += '<p class="about-version">١٫٠</p>';
+    html += '</section>';
+    app.innerHTML = html;
+    document.getElementById('font-tools').hidden = true;
+    playerEl.hidden = true;
+    document.body.classList.remove('has-player');
+    stopAudio();
+    state.surah = 0;
+    if (observer) { observer.disconnect(); observer = null; }
+    document.title = 'عن التطبيق — القرآن الكريم';
+    window.scrollTo(0, 0);
+  }
+
   function route() {
     if (!state.data) return;
     var raw = location.hash.replace(/^#\/?/, '');
+    if (raw === 'about') { renderAbout(); return; }
     var parts = latinDigits(raw).split('/');
     var n = parseInt(parts[0], 10);
     var a = parseInt(parts[1], 10);

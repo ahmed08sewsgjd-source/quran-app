@@ -1205,3 +1205,7 @@ html[data-theme="dark"] .cube-orn { color: rgba(190, 226, 205, .55); }
 .surah-head { border-bottom: none; padding-bottom: 12px; }
 .surah-head h1 { font-size: 25px; letter-spacing: -.02em; }
 .foot { font-size: 11.5px; opacity: .8; }
+
+/* adhan card: stacked, full-width actions */
+.card .btn { display: block; width: 100%; margin-top: 10px; }
+.card .btn.ghost-btn { margin-top: 6px; }

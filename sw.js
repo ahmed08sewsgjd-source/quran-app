@@ -1,4 +1,4 @@
-var CACHE = 'quran-shell-v3';
+var CACHE = 'quran-shell-v4';
 var SHELL = [
   './',
   './index.html',
@@ -27,22 +27,36 @@ self.addEventListener('activate', function (event) {
   );
 });
 
+function cachePut(req, res) {
+  if (!res || res.status !== 200 || res.type === 'opaque') return res;
+  var copy = res.clone();
+  caches.open(CACHE).then(function (cache) { cache.put(req, copy); }).catch(function () {});
+  return res;
+}
+
 self.addEventListener('fetch', function (event) {
   var req = event.request;
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  var cacheFirst = /\/data\/quran\.json$/.test(url.pathname) || /\/icons\//.test(url.pathname);
+
+  if (cacheFirst) {
+    event.respondWith(
+      caches.match(req).then(function (hit) {
+        return hit || fetch(req).then(function (res) { return cachePut(req, res); });
+      })
+    );
+    return;
+  }
+
   event.respondWith(
-    caches.match(req).then(function (hit) {
-      if (hit) return hit;
-      return fetch(req).then(function (res) {
-        var copy = res.clone();
-        caches.open(CACHE).then(function (cache) { cache.put(req, copy); }).catch(function () {});
-        return res;
-      }).catch(function () {
-        return caches.match('./index.html');
-      });
-    })
+    fetch(req).then(function (res) { return cachePut(req, res); })
+      .catch(function () {
+        return caches.match(req).then(function (hit) {
+          return hit || caches.match('./index.html');
+        });
+      })
   );
 });

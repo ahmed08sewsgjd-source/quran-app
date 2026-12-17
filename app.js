@@ -555,7 +555,6 @@
         (musToday() ? 'خلصت النهاردة ✓' : 'خلصت') + '</button>';
     }
     h += '<button type="button" class="btn small ghost-btn" id="mus-reset">ابدأ من جديد</button>';
-    h += '<div id="push-row" class="push-row"></div>';
     h += '</section>';
     return h;
   }
@@ -721,6 +720,281 @@
     });
   }
 
+  /* ---------------- مواقيت الصلاة والأذان ---------------- */
+
+  var ADHAN_URL = 'https://www.islamcan.com/audio/adhan/azan1.mp3';
+  var PRAYERS = [
+    { key: 'fajr', name: 'الفجر' },
+    { key: 'sunrise', name: 'الشروق', skip: true },
+    { key: 'dhuhr', name: 'الظهر' },
+    { key: 'asr', name: 'العصر' },
+    { key: 'maghrib', name: 'المغرب' },
+    { key: 'isha', name: 'العشاء' }
+  ];
+  var prayerCfg = { lat: null, lng: null, place: '', adhan: false, last: '' };
+
+  function loadPrayerCfg() {
+    try {
+      var d = JSON.parse(store('quran.prayer') || 'null');
+      if (d && typeof d === 'object') prayerCfg = d;
+    } catch (e) {}
+    if (typeof prayerCfg.adhan !== 'boolean') prayerCfg.adhan = false;
+  }
+  function savePrayerCfg() { store('quran.prayer', JSON.stringify(prayerCfg)); }
+
+  var D2R = Math.PI / 180, R2D = 180 / Math.PI;
+  function dsin(d) { return Math.sin(d * D2R); }
+  function dcos(d) { return Math.cos(d * D2R); }
+  function dtan(d) { return Math.tan(d * D2R); }
+  function darcsin(x) { return R2D * Math.asin(x); }
+  function darccos(x) { return R2D * Math.acos(x); }
+  function darctan2(y, x) { return R2D * Math.atan2(y, x); }
+  function darccot(x) { return R2D * Math.atan(1 / x); }
+  function fixAngle(a) { a = a - 360 * Math.floor(a / 360); return a < 0 ? a + 360 : a; }
+  function fixHour(a) { a = fixAngle(a); return a < 0 ? a + 24 : a; }
+
+  function julianDay(y, m, d) {
+    if (m <= 2) { y -= 1; m += 12; }
+    var A = Math.floor(y / 100), B = 2 - A + Math.floor(A / 4);
+    return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + B - 1524.5;
+  }
+
+  function sunPosition(jd) {
+    var D = jd - 2451545.0;
+    var g = fixAngle(357.529 + 0.98560028 * D);
+    var q = fixAngle(280.459 + 0.98564736 * D);
+    var L = fixAngle(q + 1.915 * dsin(g) + 0.020 * dsin(2 * g));
+    var e = 23.439 - 0.00000036 * D;
+    var RA = fixHour(darctan2(dcos(e) * dsin(L), dcos(L)) / 15);
+    var decl = darcsin(dsin(e) * dsin(L));
+    var eqt = q / 15 - RA;
+    if (eqt > 12) eqt -= 24;
+    return { declination: decl, equation: eqt };
+  }
+
+  /* Egyptian General Authority of Survey: Fajr 19.5°, Isha 17.5°, Asr standard. */
+  function computeTimes(lat, lng, tz, date) {
+    var jd = julianDay(date.getFullYear(), date.getMonth() + 1, date.getDate()) - lng / (15 * 24);
+    function midDay(t) { return fixHour(12 - sunPosition(jd + t).equation); }
+    function angleTime(angle, t, before) {
+      var decl = sunPosition(jd + t).declination;
+      var noon = midDay(t);
+      var x = (-dsin(angle) - dsin(decl) * dsin(lat)) / (dcos(decl) * dcos(lat));
+      if (x > 1 || x < -1) return NaN;
+      var v = darccos(x) / 15;
+      return noon + (before ? -v : v);
+    }
+    function asrTime(t) {
+      var decl = sunPosition(jd + t).declination;
+      return angleTime(-darccot(1 + dtan(Math.abs(lat - decl))), t, false);
+    }
+    var raw = {
+      fajr: angleTime(19.5, 5 / 24, true),
+      sunrise: angleTime(0.833, 6 / 24, true),
+      dhuhr: midDay(12 / 24),
+      asr: asrTime(13 / 24),
+      maghrib: angleTime(0.833, 18 / 24, false),
+      isha: angleTime(17.5, 18 / 24, false)
+    };
+    var out = {};
+    for (var k in raw) {
+      var h = raw[k] + tz - lng / 15;
+      if (!isFinite(h)) { out[k] = null; continue; }
+      h = fixHour(h);
+      var total = Math.round(h * 60);
+      out[k] = { h: Math.floor(total / 60) % 24, m: total % 60 };
+    }
+    return out;
+  }
+
+  function prayerTimesToday() {
+    if (prayerCfg.lat == null || prayerCfg.lng == null) return null;
+    var now = new Date();
+    return computeTimes(prayerCfg.lat, prayerCfg.lng, -now.getTimezoneOffset() / 60, now);
+  }
+
+  function fmtTime(t) {
+    if (!t) return '—';
+    var h12 = t.h % 12; if (h12 === 0) h12 = 12;
+    return arNum(h12) + ':' + pad2(t.m).replace(/[0-9]/g, function (d) { return AR_DIGITS[+d]; }) + ' ' + (t.h < 12 ? 'ص' : 'م');
+  }
+
+  function timeToDate(t) {
+    var now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate(), t.h, t.m, 0, 0);
+  }
+
+  function nextPrayerInfo() {
+    var times = prayerTimesToday();
+    if (!times) return null;
+    var now = new Date();
+    for (var i = 0; i < PRAYERS.length; i++) {
+      var p = PRAYERS[i];
+      if (p.skip) continue;
+      var at = times[p.key];
+      if (!at) continue;
+      var d = timeToDate(at);
+      if (d > now) return { name: p.name, key: p.key, at: d, time: at };
+    }
+    var f = times.fajr;
+    var tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, f.h, f.m, 0, 0);
+    return { name: 'الفجر', key: 'fajr', at: tomorrow, time: f, tomorrow: true };
+  }
+
+  function countdownText(ms) {
+    var mins = Math.max(0, Math.round(ms / 60000));
+    var h = Math.floor(mins / 60), m = mins % 60;
+    if (h > 0) return 'بعد ' + arNum(h) + ' ساعة و' + arNum(m) + ' دقيقة';
+    return 'بعد ' + arNum(m) + ' دقيقة';
+  }
+
+  var adhanAudio = null;
+  function adhanEl() {
+    if (!adhanAudio) {
+      adhanAudio = new Audio(ADHAN_URL);
+      adhanAudio.preload = 'none';
+    }
+    return adhanAudio;
+  }
+
+  function playAdhan(name) {
+    var a = adhanEl();
+    try {
+      a.currentTime = 0;
+      var p = a.play();
+      if (p && p.then) p.catch(function () { toast('حان وقت ' + name + ' · دوس لتشغيل الأذان'); });
+      else toast('بيشتغل الأذان: ' + name);
+    } catch (e) { toast('حان وقت ' + name); }
+    document.body.setAttribute('data-adhan', name);
+    setTimeout(function () { document.body.removeAttribute('data-adhan'); }, 6000);
+  }
+
+  function checkAdhan() {
+    var times = prayerTimesToday();
+    if (!times) return;
+    var now = new Date(), day = todayKey();
+    PRAYERS.forEach(function (p) {
+      if (p.skip) return;
+      var at = times[p.key];
+      if (!at) return;
+      var d = timeToDate(at);
+      var diff = now - d;
+      var stamp = day + ':' + p.key;
+      if (diff >= 0 && diff < 120000 && prayerCfg.last !== stamp) {
+        prayerCfg.last = stamp;
+        savePrayerCfg();
+        if (prayerCfg.adhan) playAdhan(p.name);
+        else toast('حان الآن وقت صلاة ' + p.name);
+      }
+    });
+  }
+
+  function startAdhanTimer() {
+    if (window.__adhanTimer) clearInterval(window.__adhanTimer);
+    window.__adhanTimer = setInterval(checkAdhan, 30000);
+    checkAdhan();
+  }
+
+  function useMyLocation() {
+    if (!navigator.geolocation) { toast('المتصفح مش بيدعم تحديد الموقع'); return; }
+    toast('بحدد موقعك…');
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      prayerCfg.lat = pos.coords.latitude;
+      prayerCfg.lng = pos.coords.longitude;
+      prayerCfg.place = 'موقعك الحالي';
+      savePrayerCfg();
+      toast('اتحدد موقعك');
+      renderPrayer();
+    }, function () {
+      toast('مش قادر أحدد موقعك · استخدمت القاهرة');
+      setDefaultPlace();
+      renderPrayer();
+    }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 });
+  }
+
+  function setDefaultPlace() {
+    prayerCfg.lat = 30.0444;
+    prayerCfg.lng = 31.2357;
+    prayerCfg.place = 'القاهرة (افتراضي)';
+    savePrayerCfg();
+  }
+
+  function prayerCard() {
+    if (prayerCfg.lat == null) setDefaultPlace();
+    var times = prayerTimesToday();
+    var next = nextPrayerInfo();
+    var h = '<a class="card prayer-card" href="#/prayer">';
+    h += '<div class="k-head"><span class="k-title">مواقيت الصلاة · ' + esc(prayerCfg.place || 'القاهرة') + '</span>';
+    h += '<span class="k-count">' + (next ? esc(next.name) + ' ' + fmtTime(next.time) : '') + '</span></div>';
+    if (next) h += '<div class="prayer-next">' + countdownText(next.at - new Date()) + '</div>';
+    h += '<div class="prayer-row">';
+    PRAYERS.forEach(function (p) {
+      if (p.skip) return;
+      h += '<span class="pt' + (next && next.key === p.key ? ' on' : '') + '"><b>' + esc(p.name) + '</b><i>' + fmtTime(times ? times[p.key] : null) + '</i></span>';
+    });
+    h += '</div>';
+    if (prayerCfg.adhan) h += '<div class="prayer-note">الأذان شغال · ' + 'بيسمع والتطبيق مفتوح</div>';
+    h += '</a>';
+    return h;
+  }
+
+  function renderPrayer() {
+    if (prayerCfg.lat == null) setDefaultPlace();
+    var times = prayerTimesToday();
+    var next = nextPrayerInfo();
+    var html = '';
+    html += '<nav class="crumbs"><a href="#/">← الفهرس</a></nav>';
+    html += '<header class="surah-head"><div class="kicker">مواقيت الصلاة</div><h1>' + esc(prayerCfg.place || 'القاهرة') + '</h1>';
+    html += '<div class="meta">الهيئة المصرية العامة للمساحة · العصر: الجمهور</div></header>';
+
+    html += '<div class="card prayer-big">';
+    if (next) {
+      html += '<div class="pb-label">الصلاة القادمة</div>';
+      html += '<div class="pb-name">' + esc(next.name) + (next.tomorrow ? ' (بكرة)' : '') + '</div>';
+      html += '<div class="pb-time">' + fmtTime(next.time) + '</div>';
+      html += '<div class="pb-count" id="pb-count">' + countdownText(next.at - new Date()) + '</div>';
+    }
+    html += '<ul class="prayer-list">';
+    PRAYERS.forEach(function (p) {
+      html += '<li class="' + (p.skip ? 'skip' : '') + (next && next.key === p.key ? ' on' : '') + '"><span>' + esc(p.name) + '</span><span>' + fmtTime(times ? times[p.key] : null) + '</span></li>';
+    });
+    html += '</ul>';
+    html += '</div>';
+
+    html += '<div class="card">';
+    html += '<div class="k-head"><span class="k-title">الأذان</span><span class="k-count">' + (prayerCfg.adhan ? 'مفعّل' : 'مقفول') + '</span></div>';
+    html += '<p class="muted">الأذان بيسمع والتطبيق مفتوح. لو التطبيق مقفول مفيش صوت - المتصفح مش بيسمح بتشغيل صوت من غير ما يكون التطبيق مفتوح.</p>';
+    html += '<button type="button" class="btn ' + (prayerCfg.adhan ? 'on' : 'primary') + '" id="adhan-toggle">' + (prayerCfg.adhan ? 'إيقاف الأذان' : 'تشغيل الأذان') + '</button>';
+    html += '<button type="button" class="btn small" id="adhan-test">اسمع الأذان دلوقتي (تجربة)</button>';
+    html += '<button type="button" class="btn small ghost-btn" id="prayer-locate">حدّد موقعي</button>';
+    html += '</div>';
+
+    app.innerHTML = html;
+    document.getElementById('font-tools').hidden = true;
+    playerEl.hidden = true;
+    document.body.classList.remove('has-player');
+    setTab('mushaf');
+    document.title = 'مواقيت الصلاة — Quran recited';
+
+    document.getElementById('adhan-toggle').addEventListener('click', function () {
+      prayerCfg.adhan = !prayerCfg.adhan;
+      savePrayerCfg();
+      if (prayerCfg.adhan) toast('الأذان اتفعّل');
+      renderPrayer();
+    });
+    document.getElementById('adhan-test').addEventListener('click', function () {
+      playAdhan('الظهر');
+    });
+    document.getElementById('prayer-locate').addEventListener('click', useMyLocation);
+    startAdhanTimer();
+    if (window.__prayerTick) clearInterval(window.__prayerTick);
+    window.__prayerTick = setInterval(function () {
+      var el = document.getElementById('pb-count');
+      var nx = nextPrayerInfo();
+      if (el && nx) el.textContent = countdownText(nx.at - new Date());
+    }, 30000);
+  }
+
   function renderHome() {
     var surahs = state.data.surahs;
     var last = parseInt(store('quran.last'), 10);
@@ -737,6 +1011,8 @@
       '<span class="pc-label">المصحف صفحة صفحة</span>' +
       '<span class="pc-sub">' + arNum(TOTAL_PAGES) + ' صفحة على ترتيب مصحف المدينة</span>' +
       '<span class="go">افتح ←</span></a>';
+
+    html += prayerCard();
 
     if (!mus.start || !mus.name) loadMus();
     html += musCard();
@@ -797,8 +1073,6 @@
 
     wireMus();
     scheduleReminder();
-    paintPushRow();
-    syncPushState();
   }
 
   function verseClass(n) {
@@ -1335,6 +1609,7 @@
   function route() {
     if (!state.data) return;
     var raw = location.hash.replace(/^#\/?/, '');
+    if (raw === 'prayer') { renderPrayer(); return; }
     if (raw.indexOf('page/') === 0) { renderPage(parseInt(latinDigits(raw).split('/')[1], 10)); return; }
     if (raw === 'about') { renderAbout(); return; }
     if (raw === 'listen') { renderListen(); return; }
@@ -1483,6 +1758,8 @@
   loadProgress();
   loadWird();
   loadMus();
+  loadPrayerCfg();
+  startAdhanTimer();
   initOptions();
 
   app.addEventListener('click', function (e) {

@@ -1,4 +1,4 @@
-var CACHE = 'quran-shell-v12';
+var CACHE = 'quran-shell-v13';
 var SHELL = [
   './',
   './index.html',

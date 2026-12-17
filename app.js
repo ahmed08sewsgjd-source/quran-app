@@ -21,6 +21,7 @@
   var state = { data: null, query: '', surah: 0, page: 0, revealed: {}, memo: false };
   var PAGES = null;
   var PAGE_STARTS = [];
+  var pageZoom = parseFloat(store('quran.pagezoom') || '1') || 1;
   var player = {
     ayah: 0, playing: false, reciter: RECITERS[0].id, rate: 1,
     repeat: 1, mode: 'single', rangeFrom: 0, rangeTo: 0, repeatLeft: 1, rangeLeft: 1
@@ -602,6 +603,7 @@
       fs -= 0.5;
       document.documentElement.style.setProperty('--page-size', fs + 'px');
     }
+    if (pageZoom !== 1) document.documentElement.style.setProperty('--page-size', (Math.round(fs * pageZoom * 2) / 2) + 'px');
   }
 
   function renderPage(p) {
@@ -734,6 +736,7 @@
 
     html += '<p class="foot">' + esc(state.data.meta.text) + ' — ' + esc(state.data.meta.source) + '</p>';
 
+    document.documentElement.style.removeProperty('--page-size');
     app.innerHTML = html;
     document.getElementById('font-tools').hidden = false;
     setTab('mushaf');
@@ -1179,8 +1182,20 @@
     });
   }
 
-  document.getElementById('font-up').addEventListener('click', function () { setFont(fontPx() + 2); });
-  document.getElementById('font-down').addEventListener('click', function () { setFont(fontPx() - 2); });
+  function zoomPage(step) {
+    pageZoom = Math.max(0.8, Math.min(1.8, Math.round((pageZoom + step) * 100) / 100));
+    store('quran.pagezoom', String(pageZoom));
+    fitPage();
+    toast('تكبير الصفحة ' + Math.round(pageZoom * 100) + '٪');
+  }
+  document.getElementById('font-up').addEventListener('click', function () {
+    if (state.page) { zoomPage(0.1); return; }
+    setFont(fontPx() + 2);
+  });
+  document.getElementById('font-down').addEventListener('click', function () {
+    if (state.page) { zoomPage(-0.1); return; }
+    setFont(fontPx() - 2);
+  });
   document.getElementById('p-play').addEventListener('click', togglePlay);
   document.getElementById('p-prev').addEventListener('click', function () { playAyah(Math.max(1, player.ayah - 1)); });
   document.getElementById('p-next').addEventListener('click', function () {

@@ -1400,6 +1400,7 @@
     html += '<li>نص القرآن: المصحف العثماني برواية حفص عن عاصم من <a href="https://tanzil.net" rel="noopener">مشروع تنزيل</a>، كما هو دون تعديل.</li>';
     html += '<li>قُورن النص كاملًا (٦٢٣٦ آية) بنص quran.com بعد تجريد التشكيل: صفر اختلافات. وترقيم الأجزاء من alquran.cloud.</li>';
     html += '<li>التلاوات: ملفات آية بآية من <a href="https://everyayah.com" rel="noopener">EveryAyah</a>.</li>';
+    html += '<li>الأذان: تسجيلات بصوت مشاري العفاسي وعبد الباسط عبد الصمد والشيخ أشرف عفيفي والشيخ أحمد نحاس، من <a href="https://archive.org" rel="noopener">أرشيف الإنترنت</a>.</li>';
     html += '</ul>';
     html += '<h2>النسخة</h2>';
     html += '<p class="about-version">نسخة ' + VERSION + '</p>';

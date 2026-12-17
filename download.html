@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>تحميل قرآن يُتلى — Quran recited</title>
+<meta name="description" content="تحميل تطبيق قرآن يُتلى للأندرويد: مصحف عثماني كامل، سماع، تفسير ميسر، ومواقيت الصلاة والمنبه. يعمل أوفلاين وبلا إعلانات.">
+<meta name="theme-color" content="#0f3d2e">
+<meta property="og:title" content="قرآن يُتلى — تحميل التطبيق">
+<meta property="og:description" content="مصحف عثماني كامل، سماع وتفسير، ومواقيت الصلاة والمنبه. يعمل أوفلاين، بلا إعلانات.">
+<meta property="og:image" content="icons/icon-512.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preload" href="fonts/plex-arabic-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/amiri-quran.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face {
+    font-family: "IBM Plex Sans Arabic";
+    src: url("fonts/plex-arabic-400.woff2") format("woff2");
+    font-weight: 400;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "IBM Plex Sans Arabic";
+    src: url("fonts/plex-arabic-600.woff2") format("woff2");
+    font-weight: 600;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Amiri Quran";
+    src: url("fonts/amiri-quran.woff2") format("woff2");
+    font-weight: 400;
+    font-display: swap;
+  }
+
+  :root {
+    --paper: #f4efe2;
+    --paper-2: #fdfaf1;
+    --ink: #12211a;
+    --ink-soft: #5b6960;
+    --line: #e4d9c2;
+    --green: #0e3a2b;
+    --green-2: #17553f;
+    --gold: #a67f2c;
+    --gold-2: #c9a45c;
+    --glass: rgba(255, 255, 255, .62);
+    --glass-2: rgba(255, 255, 255, .42);
+    --glass-line: rgba(18, 33, 26, .10);
+    --shadow: 0 1px 2px rgba(18, 33, 26, .05), 0 14px 34px rgba(18, 33, 26, .08);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 28px 20px 44px;
+    background:
+      radial-gradient(circle at 50% -12%, rgba(166, 127, 44, .10), transparent 52%),
+      radial-gradient(circle at 88% 8%, rgba(23, 85, 63, .10), transparent 42%),
+      var(--paper);
+    color: var(--ink);
+    font-family: "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  main { width: 100%; max-width: 460px; }
+
+  .card {
+    background: var(--glass);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-line);
+    border-radius: 26px;
+    box-shadow: var(--shadow);
+    padding: 26px 22px 22px;
+    text-align: center;
+  }
+
+  .icon-wrap {
+    position: relative;
+    width: 108px;
+    height: 108px;
+    margin: 0 auto 18px;
+  }
+  .icon-wrap::before {
+    content: "";
+    position: absolute;
+    inset: -10px;
+    border-radius: 30px;
+    background: radial-gradient(circle at 30% 22%, rgba(255, 255, 255, .85), rgba(255, 255, 255, 0) 62%);
+  }
+  .icon-wrap img {
+    position: relative;
+    width: 108px;
+    height: 108px;
+    border-radius: 26px;
+    box-shadow: 0 10px 26px rgba(14, 58, 43, .22);
+  }
+
+  h1 {
+    font-family: "Amiri Quran", "Traditional Arabic", serif;
+    font-size: 36px;
+    line-height: 1.9;
+    margin: 0;
+    padding: 0 0 2px;
+    font-weight: 400;
+  }
+  .en {
+    font-size: 11.5px;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin: 2px 0 14px;
+  }
+  .lead {
+    font-size: 14.5px;
+    line-height: 1.95;
+    color: var(--ink-soft);
+    margin: 0 auto 22px;
+    max-width: 34ch;
+  }
+  .lead b { color: var(--ink); font-weight: 600; }
+
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 17px 20px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #0e3a2b 0%, #17553f 100%);
+    color: #f4efe2;
+    font: inherit;
+    font-size: 17px;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 10px 24px rgba(14, 58, 43, .26);
+    transition: transform .18s ease, box-shadow .18s ease;
+  }
+  .btn:active { transform: scale(.985); box-shadow: 0 6px 16px rgba(14, 58, 43, .24); }
+  .btn .sub {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 400;
+    opacity: .82;
+    margin-top: 4px;
+    letter-spacing: .01em;
+  }
+
+  .alt {
+    display: inline-block;
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--green);
+    text-decoration: none;
+    border-bottom: 1px solid rgba(14, 58, 43, .25);
+    padding-bottom: 2px;
+  }
+
+  .steps {
+    list-style: none;
+    margin: 24px 0 0;
+    padding: 20px 0 0;
+    border-top: 1px solid var(--line);
+    text-align: start;
+    counter-reset: step;
+  }
+  .steps li {
+    position: relative;
+    padding-inline-start: 38px;
+    margin-bottom: 14px;
+    font-size: 14px;
+    line-height: 1.8;
+    color: var(--ink);
+  }
+  .steps li:last-child { margin-bottom: 0; }
+  .steps li::before {
+    counter-increment: step;
+    content: counter(step);
+    position: absolute;
+    inset-inline-start: 0;
+    top: 1px;
+    width: 25px;
+    height: 25px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--gold);
+    background: rgba(255, 255, 255, .7);
+    border: 1px solid rgba(166, 127, 44, .45);
+  }
+  .steps small { display: block; color: var(--ink-soft); font-size: 12.5px; line-height: 1.75; }
+
+  .note {
+    margin: 18px 0 0;
+    font-size: 12px;
+    line-height: 1.8;
+    color: var(--ink-soft);
+  }
+
+  .dedication {
+    margin: 20px 0 0;
+    padding: 16px 18px;
+    border-radius: 18px;
+    border: 1px solid rgba(166, 127, 44, .35);
+    background: var(--glass-2);
+    font-family: "Amiri Quran", "Traditional Arabic", serif;
+    font-size: 15.5px;
+    line-height: 2;
+    color: var(--green);
+  }
+
+  footer {
+    margin-top: 18px;
+    text-align: center;
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    line-height: 1.9;
+  }
+  footer a { color: var(--green); text-decoration: underline; }
+</style>
+</head>
+<body>
+<main>
+  <section class="card">
+    <div class="icon-wrap"><img src="icons/icon-512.png" alt="أيقونة تطبيق قرآن يُتلى" width="108" height="108"></div>
+    <h1>قرآن يُتلى</h1>
+    <p class="en">Quran recited</p>
+    <p class="lead">مصحف عثماني كامل للقراءة والسماع والتفسير، مع <b>مواقيت الصلاة والمنبه</b>. يعمل أوفلاين، وبلا إعلانات.</p>
+
+    <a class="btn" href="https://github.com/ahmed08sewsgjd-source/quran-app/releases/latest/download/quran-recited.apk">
+      حمّل التطبيق الآن
+      <span class="sub">نسخة الأندرويد · APK</span>
+    </a>
+    <a class="alt" href="./">أو افتح النسخة على المتصفح</a>
+
+    <ol class="steps">
+      <li>اضغط زر التحميل، واستنى الملف ينزل.
+        <small>حجمه حوالي ٥٫٤ ميجابايت.</small>
+      </li>
+      <li>افتح الملف، ولو أندرويد سألك، اختار «السماح بالتثبيت من هذا المصدر».
+        <small>ده بيظهر مرة واحدة بس.</small>
+      </li>
+      <li>بعد التثبيت، وافق على الإشعارات.
+        <small>من غير الموافقة دي المنبه مش هيشتغل.</small>
+      </li>
+    </ol>
+
+    <p class="note">التطبيق للأندرويد. لو معاك آيفون، استخدم النسخة اللي على المتصفح من فوق، وثبّتها على الشاشة الرئيسية.</p>
+
+    <p class="dedication">صدقة جارية على روح جدي وجدتي وعمي، رحم الله أموات المسلمين جميعًا.</p>
+  </section>
+
+  <footer>
+    <a href="./">التطبيق على المتصفح</a> · <a href="https://github.com/ahmed08sewsgjd-source/quran-app/releases">كل الإصدارات</a>
+    <br>تم إنشاء هذا التطبيق من خلال الطالب / عز الدين سمير
+  </footer>
+</main>
+</body>
+</html>
